@@ -70,15 +70,16 @@ public class MainActivity extends Activity {
         } catch (SecurityException ignored) { /* one-shot grant is acceptable for inspection */ }
         progress.setVisibility(View.VISIBLE);
         new Thread(() -> {
-            String result;
+            String out;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 Qcow2.Header h = Qcow2.inspectHeader(in);
-                result = getString(R.string.disk_recognized) + "\n" + getString(R.string.disk_detail,
+                out = getString(R.string.disk_recognized) + "\n" + getString(R.string.disk_detail,
                         h.virtualBytes / (1 << 30), h.dirty ? "⚠" : "✓", h.lazyRefcounts ? "✓" : "—", h.snapshots);
             } catch (Exception e) {
                 String m = e.getMessage() == null ? "IMAGE_NOT_QCOW2" : e.getMessage();
-                result = getString(R.string.disk_rejected, m.replaceAll("[^A-Z0-9_:].*$", ""));
+                out = getString(R.string.disk_rejected, m.replaceAll("[^A-Z0-9_:].*$", ""));
             }
+            final String result = out;
             runOnUiThread(() -> { progress.setVisibility(View.GONE); status.setText(R.string.inspection_done); detail.setText(result); });
         }, "qcow2-inspect").start();
     }

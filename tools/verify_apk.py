@@ -27,7 +27,13 @@ def check(apk, tools):
     permissions = cmd('aapt2', 'dump', 'permissions', apk)
     for p in ['MANAGE_EXTERNAL_STORAGE', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'RECORD_AUDIO', 'REQUEST_INSTALL_PACKAGES']:
         assert 'android.permission.' + p not in permissions, 'Unexpected sensitive permission'
-    cmd('zipalign', '-c', '-P', '16', '6', apk)
+    # zipalign -c -P 16 <align>: verify() in AOSP ZipAlign.cpp computes offset % alignTo for
+    # every STORED entry. -P 16 makes .so entries require pageSize (16384) alignment; all other
+    # stored entries use <align> as a BYTE alignment, so it MUST be a power of two. The legacy
+    # value '6' is not a power of two and makes the check non-deterministic across packaging
+    # layouts (e.g. a 16 KiB-aligned .so lands at offset%6 != 0). Use the standard 4-byte
+    # default alignment that AOSP/AGP use for dex/arsc, keeping the -P 16 page check for .so.
+    cmd('zipalign', '-c', '-P', '16', '4', apk)
     lock = json.loads((ROOT / 'engine.lock.json').read_text())
     rows = []
     with zipfile.ZipFile(apk) as z:

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="app_name">LATCHI WIN PC</string>
+    <string name="app_tagline">Exécutez votre propre Windows sur votre téléphone</string>
+    <string name="status_no_disk">Aucun disque Windows sélectionné</string>
+    <string name="pick_disk">Choisir le disque Windows prêt</string>
+    <string name="inspection_done">Inspection du disque terminée</string>
+    <string name="disk_recognized">✓ Disque Windows reconnu (qcow2)</string>
+    <string formatted="true" name="disk_detail">Capacité virtuelle : %1$d Gio\nArrêt propre : %2$s\nlazy_refcounts : %3$s\nInstantanés internes : %4$d</string>
+    <string formatted="true" name="disk_rejected">Disque refusé : %1$s</string>
+</resources>

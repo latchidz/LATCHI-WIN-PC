@@ -1,0 +1,26 @@
+# Generated binaries/media, credentials and machine state are never source
+.gradle/
+.idea/
+**/build/
+local.properties
+**/jniLibs/
+**/assets/roms/
+**/assets/hdtemplates/
+*.apk
+*.aab
+*.iso
+*.qcow2
+*.img
+*.fd
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+*.partial
+*.log
+__pycache__/
+.cache/
+
+.private-ci/
+*.ENCRYPTED.json

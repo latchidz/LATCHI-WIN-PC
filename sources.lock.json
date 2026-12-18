@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "upstream_commit": "95e2967d750981e106901cba1fde1853bc15bc23",
+  "purpose": "Corresponding native/firmware sources and transitive Meson wrap archives for the pinned upstream engine. Native library was reused, not rebuilt.",
+  "archives": [
+    {
+      "name": "qemu",
+      "version": "7.2.22",
+      "url": "https://download.qemu.org/qemu-7.2.22.tar.xz",
+      "file": "qemu-7.2.22.tar.xz",
+      "bytes": 124416240,
+      "sha256": "c74b398c1950526686cb7784e23bd8945ef138b0e6541ba0495015aad3ac9532"
+    },
+    {
+      "name": "glib",
+      "version": "2.90.2",
+      "url": "https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz",
+      "file": "glib-2.90.2.tar.xz",
+      "bytes": 5880164,
+      "sha256": "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd"
+    },
+    {
+      "name": "libffi",
+      "version": "3.8.3",
+      "url": "https://github.com/libffi/libffi/releases/download/v3.8.3/libffi-3.8.3.tar.gz",
+      "file": "libffi-3.8.3.tar.gz",
+      "bytes": 1773474,
+      "sha256": "ec4eced49619165c5a18a66b00a0a501250e74eb1b0e7b6547c8beabf95a98e2"
+    },
+    {
+      "name": "pixman",
+      "version": "0.46.4",
+      "url": "https://gitlab.freedesktop.org/pixman/pixman/-/archive/pixman-0.46.4/pixman-pixman-0.46.4.tar.gz",
+      "file": "pixman-0.46.4.tar.gz",
+      "bytes": 828996,
+      "sha256": "1b8288086e5da0ec5cb95cf174a919cc6fe4548f10dc3cd873b3bb1d9e8fdeab"
+    },
+    {
+      "name": "libslirp",
+      "version": "4.9.8",
+      "url": "https://gitlab.freedesktop.org/slirp/libslirp/-/archive/v4.9.8/libslirp-v4.9.8.tar.gz",
+      "file": "libslirp-4.9.8.tar.gz",
+      "bytes": 182264,
+      "sha256": "8e6419aba575d9b35a188ae3c1f2c4ba5140469100823561122bd890e5b94bae"
+    },
+    {
+      "name": "libepoxy",
+      "version": "1.5.10",
+      "url": "https://github.com/anholt/libepoxy/archive/refs/tags/1.5.10.tar.gz",
+      "file": "libepoxy-1.5.10.tar.gz",
+      "bytes": 332078,
+      "sha256": "a7ced37f4102b745ac86d6a70a9da399cc139ff168ba6b8002b4d8d43c900c15"
+    },
+    {
+      "name": "virglrenderer",
+      "version": "1.3.0",
+      "url": "https://gitlab.freedesktop.org/virgl/virglrenderer/-/archive/virglrenderer-1.3.0/virglrenderer-virglrenderer-1.3.0.tar.gz",
+      "file": "virglrenderer-1.3.0.tar.gz",
+      "bytes": 1255383,
+      "sha256": "56170f8caa1bb642a2624b649e3bcca095ec2834814e5c308efc8a85a709e4ce"
+    },
+    {
+      "name": "libffi-3",
+      "url": "https://github.com/mesonbuild/wrapdb/releases/download/libffi_3.5.2-1/libffi-3.5.2.tar.gz",
+      "file": "libffi-3.5.2.tar.gz",
+      "bytes": 1423124,
+      "sha256": "f3a3082a23b37c293a4fcd1053147b371f2ff91fa7ea1b2a52e335676bac82dc",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "libffi_3",
+      "url": "https://wrapdb.mesonbuild.com/v2/libffi_3.5.2-1/get_patch",
+      "file": "libffi_3.5.2-1_patch.zip",
+      "bytes": 15491,
+      "sha256": "1ee3035d92e4df3541d0b2b8d192d2fa183b46e4a3d68c00d8f71ede354bee74",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "pcre2-10",
+      "url": "https://github.com/mesonbuild/wrapdb/releases/download/pcre2_10.46-1/pcre2-10.46.tar.bz2",
+      "file": "pcre2-10.46.tar.bz2",
+      "bytes": 2035354,
+      "sha256": "15fbc5aba6beee0b17aecb04602ae39432393aba1ebd8e39b7cabf7db883299f",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "pcre2_10",
+      "url": "https://wrapdb.mesonbuild.com/v2/pcre2_10.46-1/get_patch",
+      "file": "pcre2_10.46-1_patch.zip",
+      "bytes": 4003,
+      "sha256": "761d16c89b9c13812842916b7ee970650ee7c1810f83bc567351faf7365b66be",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "proxy-libintl-0",
+      "url": "https://github.com/mesonbuild/wrapdb/releases/download/proxy-libintl_0.5-1/proxy-libintl-0.5.tar.gz",
+      "file": "proxy-libintl-0.5.tar.gz",
+      "bytes": 13056,
+      "sha256": "f7a1cbd7579baaf575c66f9d99fb6295e9b0684a28b095967cfda17857595303",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "zlib-1",
+      "url": "https://github.com/mesonbuild/wrapdb/releases/download/zlib_1.3.1-1/zlib-1.3.1.tar.gz",
+      "file": "zlib-1.3.1.tar.gz",
+      "bytes": 1512791,
+      "sha256": "9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "zlib_1",
+      "url": "https://wrapdb.mesonbuild.com/v2/zlib_1.3.1-1/get_patch",
+      "file": "zlib_1.3.1-1_patch.zip",
+      "bytes": 2403,
+      "sha256": "e79b98eb24a75392009cec6f99ca5cdca9881ff20bfa174e8b8926d5c7a47095",
+      "verification": "matches GLib Meson wrap hash"
+    },
+    {
+      "name": "gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400",
+      "url": "https://gitlab.gnome.org/GNOME/gvdb/-/archive/2b42fc75f09dbe1cd1057580b5782b08f2dcb400/gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz",
+      "file": "gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz",
+      "bytes": 24716,
+      "sha256": "069a00aa1fc893f18423602f4e095583be5a220429f6e8a58d70511490b4b019",
+      "verification": "initial TLS acquisition pinned to upstream gvdb Git commit"
+    },
+    {
+      "name": "android-support-NOTICE",
+      "url": "https://android.googlesource.com/platform/ndk/+/ndk-r14-release/sources/android/support/NOTICE?format=TEXT",
+      "file": "android-support-NOTICE.txt",
+      "bytes": 8168,
+      "sha256": "86695aa2dda29067d6a1f9baed695529fb59eb8761e14e7af39f1c42d46a7b97"
+    },
+    {
+      "name": "nanohttpd-sources",
+      "url": "https://repo.maven.apache.org/maven2/org/nanohttpd/nanohttpd/2.3.1/nanohttpd-2.3.1-sources.jar",
+      "file": "nanohttpd-2.3.1-sources.jar",
+      "bytes": 23924,
+      "sha256": "71b57b309dd19ca7bfceb3b0fa97ac9048ab2cb902a2607373633150f1997a67"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="app_name">LATCHI WIN PC</string>
+    <string name="app_tagline">شغّل نظام ويندوز الخاص بك على هاتفك</string>
+    <string name="status_no_disk">لم يتم اختيار قرص ويندوز بعد</string>
+    <string name="pick_disk">اختيار ملف Windows الجاهز</string>
+    <string name="inspection_done">انتهى فحص القرص</string>
+    <string name="disk_recognized">✓ تم التعرف على قرص ويندوز (qcow2)</string>
+    <string formatted="true" name="disk_detail">الحجم الافتراضي: %1$d غيغابايت\nعلامة الإغلاق النظيف: %2$s\nlazy_refcounts: %3$s\nاللقطات الداخلية: %4$d</string>
+    <string formatted="true" name="disk_rejected">تم رفض القرص: %1$s</string>
+</resources>

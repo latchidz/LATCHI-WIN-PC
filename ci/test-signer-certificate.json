@@ -1,0 +1,9 @@
+{
+ "applicationId": "com.latchi.winpc.next",
+ "scope": "OWNER_TEST_ONLY_NOT_PRODUCTION",
+ "certificate_sha256": "17635a52ad1897b674f665151060c5bd32bda30c7a104f13c4f8b8ce63b9ad2d",
+ "first_delivered_versionCode": 1,
+ "updates_require_continuity": true,
+ "missing_or_different_private_signer": "FAIL_CLOSED_DO_NOT_GENERATE_REPLACEMENT",
+ "note": "Same preserved test certificate as the retired project; NEW applicationId (independent app)."
+}

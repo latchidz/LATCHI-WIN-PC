@@ -1,0 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+rootProject.name = 'LATCHI-WIN-PC-NEXT'
+include ':app'

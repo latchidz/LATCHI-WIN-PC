@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<resources>
+    <string name="app_name">LATCHI WIN PC</string>
+    <string name="app_tagline">Run your own Windows system on your phone</string>
+    <string name="status_no_disk">No Windows disk selected yet</string>
+    <string name="pick_disk">Choose your ready Windows disk</string>
+    <string name="inspection_done">Disk inspection finished</string>
+    <string name="disk_recognized">✓ Windows disk recognized (qcow2)</string>
+    <string formatted="true" name="disk_detail">Virtual capacity: %1$d GiB\nClean shutdown flag: %2$s\nlazy_refcounts: %3$s\nInternal snapshots: %4$d</string>
+    <string formatted="true" name="disk_rejected">Disk rejected: %1$s</string>
+</resources>

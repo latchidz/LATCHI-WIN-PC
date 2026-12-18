@@ -1,0 +1,60 @@
+# LATCHI WIN PC — next generation. Manual owner TEST only.
+# No automatic triggers, no store publication, no GitHub Releases, no production signing.
+workflows:
+  winpc-owner-test:
+    name: LATCHI WIN PC NEXT — owner test / ARM64
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      java: 17
+      groups:
+        - latchi_winpc_test_only
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+        - .cache
+    scripts:
+      - name: Install exact Android SDK components
+        script: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/programs/android-sdk-macosx}}"
+          MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -n "$MANAGER" && test -x "$MANAGER"
+          export ANDROID_HOME="$SDK" ANDROID_SDK_ROOT="$SDK"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$SDK" "$SDK" >> "$CM_ENV"
+          "$MANAGER" --sdk_root="$SDK" 'platforms;android-36' 'build-tools;36.0.0'
+          printf 'sdk.dir=%s\n' "$SDK" > local.properties
+          chmod +x gradlew
+      - name: Verify engine, corresponding source, host core and preserved test signer
+        script: bash tools/ci_prepare.sh
+      - name: Compile and test actual Android code and resources
+        script: |
+          set -uo pipefail
+          # Capture full output; on failure print the bounded compiler/test error window
+          # (the API log endpoint returns only the last 64 KiB, which hides javac diagnostics).
+          ./gradlew --no-daemon --continue :app:testDebugUnitTest :app:lintDebug 2>&1 | tee /tmp/winpc-next-compile.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "=== NEXT COMPILE/TEST ERROR WINDOW (bounded) ==="
+            grep -n -E "error:|FAILED|error occurred|AssertionError|Execution failed" /tmp/winpc-next-compile.log | head -60 || true
+            echo "=== CONTEXT AROUND FIRST ERRORS ==="
+            awk '/error:|> Task .*FAILED/{print NR": "$0; c=2; next} c>0{print NR": "$0; c--}' /tmp/winpc-next-compile.log | head -120 || true
+            exit "$status"
+          fi
+      - name: Package compiled-test evidence and assemble owner APK
+        script: |
+          set -euo pipefail
+          python3 tools/package_legal.py
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug
+      - name: Verify APK and collect matching source/evidence only
+        script: bash tools/ci_collect.sh
+    artifacts:
+      - $CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-1.0.0-alpha1-test-arm64-v8a.apk
+      - $CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-corresponding-source.zip
+      - $CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-verification.zip
+      - $CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-test-signer.ENCRYPTED.json
+      - app/build/reports/**/*.html
+      - app/build/test-results/**/*.xml
+      - app/build/reports/lint-results-debug.xml
+      - app/build/intermediates/merged_manifests/debug/processDebugManifest/AndroidManifest.xml

@@ -9,7 +9,6 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -21,10 +20,12 @@ import com.latchi.winpc.next.display.RfbConnection;
 import com.latchi.winpc.next.engine.VncEndpoint;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * High-performance SurfaceView VNC client renderer using the verified RfbProtocol core.
- * Uses RfbConnection with stepped backoff, detailed stage progression, and robust touch/key bridges.
+ * High-performance SurfaceView VNC client renderer using verified RfbProtocol core.
+ * Features atomic session generations, instant cancellation on service death, stepped backoff,
+ * detailed stage progression, and robust touch/key bridges.
  */
 public class VncView extends SurfaceView implements SurfaceHolder.Callback {
     private static final String TAG = "LATCHI_VNCVIEW";
@@ -38,6 +39,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
 
     private StateListener stateListener;
     private volatile boolean running;
+    private final AtomicInteger sessionGeneration = new AtomicInteger(0);
     private Thread worker;
     private RfbConnection rfbConnection;
     private OutputStream out;
@@ -77,11 +79,13 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         if (running) return;
         running = true;
         firstFrameDrawn = false;
-        worker = new Thread(this::vncLoop, "vnc-render-worker");
+        int gen = sessionGeneration.incrementAndGet();
+        worker = new Thread(() -> vncLoop(gen), "vnc-render-worker-gen-" + gen);
         worker.start();
     }
 
     public synchronized void stopClient() {
+        sessionGeneration.incrementAndGet();
         running = false;
         if (rfbConnection != null) {
             try { rfbConnection.close(); } catch (Exception ignored) {}
@@ -90,6 +94,28 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         if (worker != null) {
             try { worker.join(1000); } catch (InterruptedException ignored) {}
             worker = null;
+        }
+    }
+
+    /**
+     * Instantly terminates all active connection loops and socket attempts.
+     * Prevents zombie retries when the background engine service terminates.
+     */
+    public synchronized void cancelConnection(String reason) {
+        Log.i(TAG, "CANCELLING_CONNECTION: " + reason);
+        RuntimeLog.info("VNC_CLIENT", "Cancelling VNC connection loop: " + reason);
+        sessionGeneration.incrementAndGet();
+        running = false;
+        if (rfbConnection != null) {
+            try { rfbConnection.close(); } catch (Exception ignored) {}
+            rfbConnection = null;
+        }
+        if (worker != null) {
+            worker.interrupt();
+            worker = null;
+        }
+        if (stateListener != null) {
+            post(() -> stateListener.onConnectionFailed("CANCELLED: " + reason, null));
         }
     }
 
@@ -114,7 +140,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         }
     }
 
-    private void vncLoop() {
+    private void vncLoop(int gen) {
         int[] backoffMs = {100, 200, 400, 800, 1000, 1200, 1500, 2000};
         int attempt = 0;
         final int maxAttempts = 25;
@@ -122,7 +148,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
 
         notifyStage("TCP_CONNECT_BEGIN", "Connecting to " + VncEndpoint.HOST + ":" + VncEndpoint.PORT);
 
-        while (running && attempt < maxAttempts) {
+        while (running && sessionGeneration.get() == gen && attempt < maxAttempts) {
             attempt++;
             try {
                 notifyStage("TCP_CONNECT_ATTEMPT", "Attempt " + attempt + "/" + maxAttempts);
@@ -131,9 +157,18 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                 break;
             } catch (Throwable t) {
                 lastError = t;
+                if (!running || sessionGeneration.get() != gen) {
+                    Log.i(TAG, "Connection loop aborted during attempt " + attempt + " due to session invalidation.");
+                    return;
+                }
                 int delay = backoffMs[Math.min(attempt - 1, backoffMs.length - 1)];
                 try { Thread.sleep(delay); } catch (InterruptedException ie) { return; }
             }
+        }
+
+        if (!running || sessionGeneration.get() != gen) {
+            Log.i(TAG, "VNC worker terminating: session invalidated or client stopped.");
+            return;
         }
 
         if (rfbConnection == null) {
@@ -197,7 +232,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
             notifyStage("RFB_UPDATE_REQUESTED", "Initial full frame requested.");
 
             // 7. Steady-state render loop
-            while (running) {
+            while (running && sessionGeneration.get() == gen) {
                 int rects = RfbProtocol.readServerMessage(in, fb);
                 if (rects > 0) {
                     if (!firstFrameDrawn) {
@@ -236,10 +271,12 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                 }
             }
         } catch (Throwable t) {
-            Log.w(TAG, "VNC loop stopped: " + t.getMessage());
-            RuntimeLog.warn("VNC_CLIENT", "VNC display loop terminated: " + t.getMessage());
-            if (stateListener != null) {
-                post(() -> stateListener.onDisconnected(t.getMessage()));
+            if (running && sessionGeneration.get() == gen) {
+                Log.w(TAG, "VNC loop stopped: " + t.getMessage());
+                RuntimeLog.warn("VNC_CLIENT", "VNC display loop terminated: " + t.getMessage());
+                if (stateListener != null) {
+                    post(() -> stateListener.onDisconnected(t.getMessage()));
+                }
             }
         }
     }

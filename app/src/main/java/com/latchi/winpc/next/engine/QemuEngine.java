@@ -3,14 +3,11 @@
 package com.latchi.winpc.next.engine;
 
 import android.content.Context;
-import android.system.Os;
-import android.system.OsConstants;
 import android.util.Log;
 import com.latchi.winpc.next.diagnostics.RuntimeLog;
 import com.max2idea.android.qube.jni.VMExecutor;
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileDescriptor;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -24,15 +21,15 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Manages extraction of SeaBIOS / VGA ROMs, stderr redirection, and invocation of the QEMU engine.
- * Employs dedicated ExecutorService threads to ensure non-blocking engine startup.
+ * Manages extraction of SeaBIOS / VGA ROMs and keymaps, guaranteed native bootstrap stderr
+ * redirection via liblatchi_bootstrap.so, and invocation of the QEMU engine.
  */
 public final class QemuEngine {
     private static final String TAG = "LATCHI_ENGINE";
     private static final ExecutorService engineExecutor = Executors.newSingleThreadExecutor();
     private static final AtomicBoolean running = new AtomicBoolean(false);
     private static volatile VMExecutor vmExecutor;
-    private static volatile int lastExitCode = 0;
+    private static volatile Integer lastExitCode = null;
     private static volatile String lastStderr = "";
 
     private QemuEngine() {}
@@ -41,7 +38,7 @@ public final class QemuEngine {
         return running.get();
     }
 
-    public static int getLastExitCode() {
+    public static Integer getLastExitCode() {
         return lastExitCode;
     }
 
@@ -56,29 +53,32 @@ public final class QemuEngine {
         }
 
         engineExecutor.submit(() -> {
-            lastExitCode = 0;
+            lastExitCode = null;
             lastStderr = "";
-            File stderrLog = new File(context.getFilesDir(), "diagnostics/qemu-stderr.log");
 
             try {
-                Log.i(TAG, "NATIVE_QEMU_ENTER");
-                RuntimeLog.info("ENGINE_START", "Preparing QEMU virtualization environment...");
+                Log.i(TAG, "NATIVE_BOOTSTRAP_ENTER");
+                RuntimeLog.info("ENGINE_START", "Initializing native bootstrap stderr redirection...");
 
-                // 1. Redirect native stderr & stdout to diagnostics/qemu-stderr.log
-                redirectNativeOutput(stderrLog);
+                // 1. Guaranteed native stderr & stdout redirection via NativeBootstrap JNI BEFORE QEMU load
+                NativeBootstrap.init(context);
+                File activeLog = NativeBootstrap.getActiveLogFile();
+                if (activeLog == null) {
+                    activeLog = new File(context.getFilesDir(), "diagnostics/qemu-stderr.log");
+                }
 
-                // 2. Extract and verify ROMs
+                // 2. Extract and verify ROMs and keymaps
                 File romsDir = new File(context.getFilesDir(), "roms");
                 extractRoms(context, romsDir);
 
-                // 3. Build command parameters
+                // 3. Build command parameters aligned with working reference baseline
                 String nativeLibDir = context.getApplicationInfo().nativeLibraryDir;
                 String qemuLibPath = nativeLibDir + "/libqemu-system-x86_64.so";
                 String[] args = config.buildArgs(romsDir.getAbsolutePath());
 
                 StringBuilder argSummary = new StringBuilder();
                 for (String a : args) argSummary.append(a).append(" ");
-                Log.i(TAG, "ARGV: " + argSummary.toString().trim());
+                Log.i(TAG, "ARGV (count=" + args.length + "): " + argSummary.toString().trim());
                 RuntimeLog.info("ENGINE_LAUNCH", "Command: " + argSummary.toString().trim());
 
                 // 4. Initialize and enter QEMU main loop (blocking)
@@ -90,17 +90,27 @@ public final class QemuEngine {
                         qemuLibPath,
                         args);
 
+                lastExitCode = 0;
                 Log.i(TAG, "NATIVE_QEMU_RETURNED: " + exitResult);
-                RuntimeLog.info("ENGINE_RETURN", "QEMU main loop returned cleanly: " + (exitResult != null ? exitResult : "void"));
+                RuntimeLog.info("ENGINE_RETURN", "QEMU main loop returned cleanly: " + (exitResult != null ? exitResult : "0"));
             } catch (Throwable t) {
                 lastExitCode = -1;
                 Log.e(TAG, "QEMU_START_FAILED", t);
                 RuntimeLog.error("ENGINE_FATAL", "QEMU engine execution failed", t);
             } finally {
                 running.set(false);
-                lastStderr = readRecentStderr(stderrLog, 30);
+                NativeBootstrap.flushStderr();
+                NativeBootstrap.syncToStandardLog(context);
+
+                File activeLog = NativeBootstrap.getActiveLogFile();
+                if (activeLog == null || !activeLog.exists()) {
+                    activeLog = new File(context.getFilesDir(), "diagnostics/qemu-stderr.log");
+                }
+                lastStderr = readRecentStderr(activeLog, 40);
+
                 Log.i(TAG, "ENGINE_THREAD_FINISHED lastStderr=\n" + lastStderr);
-                RuntimeLog.info("ENGINE_STOP", "Engine worker thread finished with code " + lastExitCode + " | Stderr:\n" + lastStderr);
+                RuntimeLog.info("ENGINE_STOP", "Engine worker thread finished with code "
+                        + (lastExitCode != null ? lastExitCode : "null/abrupt") + " | Stderr:\n" + lastStderr);
                 if (onExit != null) onExit.run();
             }
         });
@@ -118,23 +128,6 @@ public final class QemuEngine {
             }
         }
         running.set(false);
-    }
-
-    private static void redirectNativeOutput(File logFile) {
-        try {
-            if (logFile.getParentFile() != null && !logFile.getParentFile().exists()) {
-                logFile.getParentFile().mkdirs();
-            }
-            // Truncate previous stderr log for clean session diagnostics
-            int flags = OsConstants.O_WRONLY | OsConstants.O_CREAT | OsConstants.O_TRUNC;
-            FileDescriptor fd = Os.open(logFile.getAbsolutePath(), flags, 0600);
-            Os.dup2(fd, 2); // STDERR_FILENO
-            Os.dup2(fd, 1); // STDOUT_FILENO
-            Os.close(fd);
-            Log.i(TAG, "STDERR_REDIRECT_OK -> " + logFile.getAbsolutePath());
-        } catch (Throwable t) {
-            Log.w(TAG, "STDERR_REDIRECT_FAILED: " + t.getMessage());
-        }
     }
 
     public static String readRecentStderr(File logFile, int maxLines) {
@@ -207,6 +200,26 @@ public final class QemuEngine {
                 RuntimeLog.warn("ROM_MISSING", "ROM file not available: " + name);
             }
         }
+
+        // Extract all keymap definitions into roms/keymaps/
+        File keymapsDir = new File(targetDir, "keymaps");
+        if (!keymapsDir.exists()) keymapsDir.mkdirs();
+        try {
+            String[] keymapAssets = context.getAssets().list("roms/keymaps");
+            if (keymapAssets != null) {
+                for (String km : keymapAssets) {
+                    File kmDest = new File(keymapsDir, km);
+                    if (kmDest.exists() && kmDest.length() > 0) continue;
+                    try (InputStream in = context.getAssets().open("roms/keymaps/" + km);
+                         FileOutputStream out = new FileOutputStream(kmDest)) {
+                        byte[] buf = new byte[16384];
+                        int r;
+                        while ((r = in.read(buf)) != -1) out.write(buf, 0, r);
+                        out.getFD().sync();
+                    }
+                }
+            }
+        } catch (IOException ignored) {}
 
         File primaryBios = new File(targetDir, "bios.bin");
         File bios256k = new File(targetDir, "bios-256k.bin");

@@ -6,9 +6,9 @@ import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.os.Build;
-import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
@@ -16,7 +16,9 @@ import java.util.Locale;
 
 /**
  * Uses Android 11+ ApplicationExitInfo API to capture historical process exit reasons
- * (native crashes, SIGSEGV, low memory killer, exit self, etc.) and write them to RuntimeLog.
+ * (native crashes, SIGSEGV, low memory killer, exit self, etc.) and write clean text to RuntimeLog.
+ * Binary Protobuf tombstone traces from getTraceInputStream() are strictly written to separate .pb
+ * files under diagnostics/tombstone-<pid>.pb and NEVER dumped as raw text into logs.
  */
 public final class ExitDiagnostics {
     private ExitDiagnostics() {}
@@ -36,22 +38,32 @@ public final class ExitDiagnostics {
                 int status = info.getStatus();
                 int pid = info.getPid();
 
-                String trace = "";
+                String traceSummary = "none";
                 try {
                     InputStream traceIn = info.getTraceInputStream();
                     if (traceIn != null) {
-                        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                        byte[] buf = new byte[4096];
-                        int r = traceIn.read(buf, 0, Math.min(buf.length, 8192));
-                        if (r > 0) baos.write(buf, 0, r);
-                        trace = baos.toString(StandardCharsets.UTF_8.name());
+                        File diagDir = new File(context.getFilesDir(), "diagnostics");
+                        if (!diagDir.exists()) diagDir.mkdirs();
+                        File pbFile = new File(diagDir, "tombstone-" + pid + ".pb");
+                        try (FileOutputStream fos = new FileOutputStream(pbFile)) {
+                            byte[] buf = new byte[4096];
+                            int r;
+                            long total = 0;
+                            while ((r = traceIn.read(buf)) != -1) {
+                                fos.write(buf, 0, r);
+                                total += r;
+                            }
+                            fos.getFD().sync();
+                            traceSummary = "Saved binary tombstone to diagnostics/" + pbFile.getName() + " (" + total + " bytes)";
+                        }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable t) {
+                    traceSummary = "Trace extraction error: " + t.getMessage();
+                }
 
                 String details = String.format(Locale.US,
-                        "PID: %d, Reason: %s, Status: %d, Description: %s, Time: %s%s",
-                        pid, reasonStr, status, desc != null ? desc : "none", timestamp,
-                        trace.isEmpty() ? "" : "\nTrace:\n" + trace);
+                        "PID: %d, Reason: %s, Status: %d, Description: %s, Time: %s, Trace: %s",
+                        pid, reasonStr, status, desc != null ? desc : "none", timestamp, traceSummary);
 
                 RuntimeLog.write("EXIT_DIAGNOSTICS",
                         info.getReason() == ApplicationExitInfo.REASON_EXIT_SELF ? "INFO" : "WARN",
@@ -88,7 +100,7 @@ public final class ExitDiagnostics {
         return sb.toString().trim();
     }
 
-    private static String reasonToString(int reason) {
+    public static String reasonToString(int reason) {
         switch (reason) {
             case ApplicationExitInfo.REASON_EXIT_SELF: return "REASON_EXIT_SELF";
             case ApplicationExitInfo.REASON_SIGNALED: return "REASON_SIGNALED";

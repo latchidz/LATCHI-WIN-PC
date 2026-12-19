@@ -7,9 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Builds the exact COMPATIBILITY_REFERENCE execution profile for QEMU.
- * Unifies VNC display argument via VncEndpoint, adds explicit -display none to prevent
- * SDL/host graphics initialization errors, and supports standalone ENGINE_SELF_TEST mode.
+ * Builds the exact working reference execution profile for QEMU:
+ * -m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -net nic -net user -display none -vnc 127.0.0.1:1 -L <firmwareDir>
+ * Also supports standalone ENGINE_SELF_TEST mode without guest disk.
  */
 public final class QemuCommandBuilder {
     private File diskFile;
@@ -66,24 +66,6 @@ public final class QemuCommandBuilder {
         List<String> args = new ArrayList<>();
         args.add("qemu");
 
-        // SeaBIOS and ROM directory path
-        args.add("-L");
-        args.add(romsDir.getAbsolutePath());
-
-        // Explicit SeaBIOS binary pointer
-        File biosFile = new File(romsDir, "bios-256k.bin");
-        if (!biosFile.exists() || biosFile.length() <= 0) {
-            biosFile = new File(romsDir, "bios.bin");
-        }
-        if (biosFile.exists() && biosFile.length() > 0) {
-            args.add("-bios");
-            args.add(biosFile.getAbsolutePath());
-        }
-
-        // Standard PC machine type (i440FX + PIIX, 1996)
-        args.add("-M");
-        args.add("pc");
-
         if (selfTestMode) {
             // Standalone Engine Self Test: verify BIOS, TCG, VGA, and VNC without guest disk
             args.add("-accel");
@@ -92,41 +74,33 @@ public final class QemuCommandBuilder {
             args.add("256");
             args.add("-smp");
             args.add("1");
-            args.add("-vga");
-            args.add("std");
-            args.add("-nic");
+            args.add("-net");
             args.add("none");
+            args.add("-display");
+            args.add("none");
+            args.add("-vnc");
+            args.add(VncEndpoint.qemuArgument());
+            args.add("-L");
+            args.add(romsDir.getAbsolutePath());
         } else {
-            // Full Windows 10 VM execution
+            // Standard Reference Windows 10 VM execution profile:
+            // -m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -net nic -net user -display none -vnc 127.0.0.1:1 -L <firmwareDir>
             args.add("-m");
             args.add(String.valueOf(ramMb));
             args.add("-smp");
             args.add(String.valueOf(smpCores));
             args.add("-drive");
             args.add("file=" + diskFile.getAbsolutePath() + ",format=qcow2,if=ide");
-            args.add("-vga");
-            args.add("std");
             args.add("-net");
             args.add("nic");
             args.add("-net");
             args.add("user");
-            args.add("-usb");
-            args.add("-device");
-            args.add("usb-tablet");
-        }
-
-        // Disable host windowing / SDL / Wayland backends
-        args.add("-display");
-        args.add("none");
-
-        // Local loopback VNC server
-        args.add("-vnc");
-        args.add(VncEndpoint.qemuArgument());
-
-        // QMP control socket for ACPI lifecycle management and status queries
-        if (qmpSocketFile != null) {
-            args.add("-qmp");
-            args.add("unix:" + qmpSocketFile.getAbsolutePath() + ",server=on,wait=off");
+            args.add("-display");
+            args.add("none");
+            args.add("-vnc");
+            args.add(VncEndpoint.qemuArgument());
+            args.add("-L");
+            args.add(romsDir.getAbsolutePath());
         }
 
         return args.toArray(new String[0]);

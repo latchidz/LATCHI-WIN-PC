@@ -5,7 +5,7 @@ android {
  compileSdk 36
  defaultConfig {
   applicationId 'com.latchi.winpc.next' // Independent of the retired 0.4.x app: old user data is never touched.
-  minSdk 30; targetSdk 35; versionCode 5; versionName '1.0.0-alpha5-test'
+  minSdk 30; targetSdk 35; versionCode 6; versionName '1.0.0-alpha6-runtime'
   ndk { abiFilters 'arm64-v8a' }
   buildConfigField 'String','SOURCE_REVISION','"' + (System.getenv('CM_COMMIT') ?: 'unrecorded') + '"'
  }

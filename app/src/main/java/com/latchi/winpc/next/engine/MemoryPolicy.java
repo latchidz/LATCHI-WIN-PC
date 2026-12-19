@@ -7,13 +7,16 @@ import android.content.Context;
 import com.latchi.winpc.next.diagnostics.RuntimeLog;
 
 /**
- * Inspects device memory and recommends safe VM RAM allocation.
- * Never starves the Android host or triggers LowMemoryKiller (LMK).
+ * Inspects host device memory and calculates safe VM RAM allocation.
+ * Anchored to the reference 2048 MB / 2 vCPUs baseline with smart headroom checks
+ * to prevent host memory starvation or LowMemoryKiller (LMK) triggers.
  */
 public final class MemoryPolicy {
     public static final int DEFAULT_RAM_MB = 2048;
+    public static final int DEFAULT_CORES = 2;
     public static final int MIN_RAM_MB = 1024;
     public static final int MAX_RAM_MB = 3072;
+    public static final int MIN_HOST_HEADROOM_MB = 1536;
 
     private MemoryPolicy() {}
 
@@ -32,26 +35,30 @@ public final class MemoryPolicy {
         }
 
         int totalRamMb = (int) (totalRamBytes / (1024 * 1024));
-        int recommendedRamMb;
+        int availRamMb = (int) (availRamBytes / (1024 * 1024));
+        int recommendedRamMb = DEFAULT_RAM_MB;
 
-        if (totalRamMb < 3800) {
-            recommendedRamMb = 1024; // Low-memory phone (<= 3.5GB)
+        // Headroom assessment
+        if (totalRamMb < 3800 || availRamMb < MIN_HOST_HEADROOM_MB) {
+            recommendedRamMb = MIN_RAM_MB; // Constrained host (<= 3.5GB or low available)
         } else if (totalRamMb < 5800) {
-            recommendedRamMb = 1536; // 4GB - 6GB phone
+            recommendedRamMb = Math.min(DEFAULT_RAM_MB, 1536);
         } else {
-            recommendedRamMb = DEFAULT_RAM_MB; // 6GB - 8GB+ phone -> Standard 2048 MB reference
+            recommendedRamMb = DEFAULT_RAM_MB; // Reference 2048 MB
         }
 
         int availableProcessors = Runtime.getRuntime().availableProcessors();
-        int recommendedCores = Math.max(1, Math.min(4, availableProcessors / 2));
-        if (recommendedCores < 2 && availableProcessors >= 4) {
-            recommendedCores = 2;
+        int recommendedCores = DEFAULT_CORES;
+        if (availableProcessors <= 2) {
+            recommendedCores = 1;
+        } else {
+            recommendedCores = DEFAULT_CORES;
         }
 
         Assessment a = new Assessment(totalRamBytes, availRamBytes, isLowMem, recommendedRamMb, recommendedCores);
         RuntimeLog.info("MEMORY_POLICY", String.format(
-                "Host RAM: %d MB (Avail: %d MB, LowMem: %b) -> Rec VM RAM: %d MB, Rec SMP Cores: %d",
-                totalRamMb, (int) (availRamBytes / (1024 * 1024)), isLowMem, recommendedRamMb, recommendedCores));
+                "Host RAM: %d MB (Avail: %d MB, LowMem: %b) -> Baseline VM RAM: %d MB, SMP Cores: %d",
+                totalRamMb, availRamMb, isLowMem, recommendedRamMb, recommendedCores));
         return a;
     }
 

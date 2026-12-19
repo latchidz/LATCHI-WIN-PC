@@ -13,18 +13,15 @@ import android.os.StatFs;
 import android.widget.Toast;
 import com.latchi.winpc.next.BuildConfig;
 import com.latchi.winpc.next.R;
+import com.latchi.winpc.next.engine.QemuEngine;
 import java.io.File;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 
 /**
- * Assembles system metrics, disk properties, RuntimeLog entries, and ApplicationExitInfo
- * into a shareable diagnostic bundle and clipboard text.
+ * Assembles system metrics, disk properties, RuntimeLog entries, ApplicationExitInfo,
+ * and disk-captured engine stderr into a shareable diagnostic bundle and clipboard text.
  */
 public final class DiagnosticsExporter {
     private DiagnosticsExporter() {}
@@ -82,6 +79,27 @@ public final class DiagnosticsExporter {
 
         sb.append("## 6. Recent Engine Runtime Log (Tail 100 lines)\n");
         sb.append("```\n").append(RuntimeLog.dumpSummary(100)).append("\n```\n\n");
+
+        sb.append("## 7. Direct Engine Stderr on Disk (diagnostics/qemu-stderr.log)\n");
+        File diagDir = new File(context.getFilesDir(), "diagnostics");
+        File standardStderr = new File(diagDir, "qemu-stderr.log");
+        String stderrContent = QemuEngine.readRecentStderr(standardStderr, 60);
+        if (stderrContent.isEmpty()) {
+            // Also check for any qemu-<pid>-stderr.log
+            File[] files = diagDir.listFiles((d, name) -> name.startsWith("qemu-") && name.endsWith("-stderr.log"));
+            if (files != null && files.length > 0) {
+                File latest = files[0];
+                for (File f : files) {
+                    if (f.lastModified() > latest.lastModified()) latest = f;
+                }
+                stderrContent = QemuEngine.readRecentStderr(latest, 60);
+            }
+        }
+        if (!stderrContent.isEmpty()) {
+            sb.append("```\n").append(stderrContent).append("\n```\n\n");
+        } else {
+            sb.append("_No stderr output captured on disk yet._\n\n");
+        }
 
         return sb.toString();
     }

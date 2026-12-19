@@ -78,7 +78,25 @@ public class VncActivity extends Activity {
         public void onServiceDisconnected(ComponentName name) {
             boundService = null;
             RuntimeLog.warn("VNC_ACTIVITY", "VmService process :vm died unexpectedly!");
-            runOnUiThread(() -> showEngineExitDialog("PROCESS_EXIT", "Engine process :vm terminated."));
+            if (vncView != null) {
+                vncView.cancelConnection("Engine process :vm terminated");
+            }
+            runOnUiThread(() -> {
+                File stderrLog = new File(getFilesDir(), "diagnostics/qemu-stderr.log");
+                String diskStderr = QemuEngine.readRecentStderr(stderrLog, 30);
+                if (diskStderr.isEmpty()) {
+                    File diagDir = new File(getFilesDir(), "diagnostics");
+                    File[] files = diagDir.listFiles((d, fName) -> fName.startsWith("qemu-") && fName.endsWith("-stderr.log"));
+                    if (files != null && files.length > 0) {
+                        File latest = files[0];
+                        for (File f : files) if (f.lastModified() > latest.lastModified()) latest = f;
+                        diskStderr = QemuEngine.readRecentStderr(latest, 30);
+                    }
+                }
+                if (!diskStderr.isEmpty()) lastCapturedStderr = diskStderr;
+                showEngineExitDialog("PROCESS_EXIT", "Engine process :vm terminated."
+                        + (!lastCapturedStderr.isEmpty() ? "\n\nStderr:\n" + lastCapturedStderr : ""));
+            });
         }
     };
 
@@ -533,6 +551,10 @@ public class VncActivity extends Activity {
 
     private void showEngineExitDialog(String state, String error) {
         if (isFinishing()) return;
+        if (lastCapturedStderr.isEmpty()) {
+            File stderrLog = new File(getFilesDir(), "diagnostics/qemu-stderr.log");
+            lastCapturedStderr = QemuEngine.readRecentStderr(stderrLog, 30);
+        }
         String message = (error != null && !error.isEmpty()) ? error : getString(R.string.engine_stopped_notice);
 
         new AlertDialog.Builder(this)

@@ -244,6 +244,12 @@
       "source_file": "app/src/main/keymaps/latchi-ar-en",
       "bytes": 7842,
       "sha256": "f331fe9b6077304adfe1ffb41aac9fb832f8ab5ad00ffad184d5d4510e433baf"
+    },
+    {
+      "path": "lib/arm64-v8a/liblatchi_bootstrap.so",
+      "bytes": 21096,
+      "sha256": "acabc2057aaf4476a4c315f216c063a02905ba8f50fe8eb97afeb55a64b5e688",
+      "source_file": "app/src/main/jni/liblatchi_bootstrap.so"
     }
   ],
   "native_build_recipe": "app/src/main/jni/Makefile; USE_QEMU_VERSION=7.2.22 BUILD_HOST=arm64-v8a BUILD_GUEST=x86_64-softmmu USE_VENUS=false",

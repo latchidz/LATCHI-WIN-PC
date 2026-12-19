@@ -194,7 +194,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     public void sendKey(int keyCode, boolean down) {
-        int keysym = RfbKeys.keysymForKeyCode(keyCode);
+        long keysym = RfbKeys.keysymForKeyCode(keyCode);
         if (keysym <= 0 || out == null) return;
         new Thread(() -> {
             try {

@@ -6,8 +6,8 @@ from prepare_engine import elf, digest
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_ID = 'com.latchi.winpc.next'
-VERSION_CODE = '2'
-VERSION_NAME = '1.0.0-alpha2-test'
+VERSION_CODE = '3'
+VERSION_NAME = '1.0.0-alpha3-test'
 
 
 def check(apk, tools):

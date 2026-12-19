@@ -24,9 +24,9 @@ scan(r'pkill|kill -9|SIGKILL', 'FORCE_KILL_ROUTINE')
 # VNC must never listen on a wildcard/open interface; unix socket only.
 scan(r'-vnc\s+["\']?:', 'OPEN_VNC_LISTENER')
 scan(r'file\.locking\s*=\s*off|cache\s*=\s*unsafe', 'DISK_SAFETY_BYPASS')
-# Old project identity must not leak into the new app.
+# Old project identity must not leak into the new app; only the exact pinned JNI stub namespace is referenced.
 scan(r'com\.latchi\.winpc(?!\.next)', 'OLD_PACKAGE_LEAK', files=[p for p in JAVA if 'core' not in str(p) or True])
-scan(r'com\.max2idea', 'OLD_UPSTREAM_NAMESPACE')
+scan(r'com\.max2idea(?!\.android\.qube\.jni)', 'OLD_UPSTREAM_NAMESPACE')
 
 status = 'SOURCE_BOUNDARIES_PASS' if not findings else 'SOURCE_BOUNDARIES_FAIL'
 out = ROOT / 'verification'

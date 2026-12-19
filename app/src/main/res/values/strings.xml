@@ -13,4 +13,12 @@
     <string name="export_diagnostics">Export Diagnostic Report</string>
     <string name="diagnostics_copied">Diagnostic report copied to clipboard</string>
     <string name="original_preserved">Original file in Download is fully protected read-only.</string>
+    <string name="start_windows">START WINDOWS</string>
+    <string formatted="true" name="copying_disk">Preparing working copy: %1$s / %2$s (%3$d%%) — %4$.1f MB/s</string>
+    <string formatted="true" name="copying_indeterminate">Preparing working copy: %1$s — %2$.1f MB/s</string>
+    <string name="copy_complete">✓ Working copy ready. Booting Windows…</string>
+    <string name="shutdown_title">Power Off Windows</string>
+    <string name="shutdown_message">Do you want to safely power off the Windows virtual machine?</string>
+    <string name="shutdown_confirm">Power Off</string>
+    <string name="cancel">Cancel</string>
 </resources>

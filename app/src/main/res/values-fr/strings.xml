@@ -13,4 +13,12 @@
     <string name="export_diagnostics">Exporter le rapport de diagnostic</string>
     <string name="diagnostics_copied">Rapport de diagnostic copié dans le presse-papiers</string>
     <string name="original_preserved">Le fichier original dans Download est entièrement protégé en lecture seule.</string>
+    <string name="start_windows">DÉMARRER WINDOWS</string>
+    <string formatted="true" name="copying_disk">Préparation de la copie de travail : %1$s / %2$s (%3$d%%) — %4$.1f Mo/s</string>
+    <string formatted="true" name="copying_indeterminate">Préparation de la copie de travail : %1$s — %2$.1f Mo/s</string>
+    <string name="copy_complete">✓ Copie de travail prête. Démarrage de Windows…</string>
+    <string name="shutdown_title">Arrêter Windows</string>
+    <string name="shutdown_message">Voulez-vous arrêter la machine virtuelle Windows en toute sécurité ?</string>
+    <string name="shutdown_confirm">Arrêter</string>
+    <string name="cancel">Annuler</string>
 </resources>

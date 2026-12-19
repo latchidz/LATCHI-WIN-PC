@@ -20,6 +20,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.latchi.winpc.next.R;
 import com.latchi.winpc.next.core.qcow2.Qcow2;
+import com.latchi.winpc.next.storage.DiskImporter;
+import java.io.File;
 import java.io.InputStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -29,17 +31,22 @@ import java.util.Locale;
 
 /**
  * LATCHI WIN PC — next generation (fresh project, separate applicationId).
- * First-run disk recognition & verification milestone:
- * - User picks the ready win10.qcow2 via SAF
- * - Sequential header inspection (content-based, supports v2 and modern v3 headers)
- * - Honest reporting: original file protected read-only, exact technical diagnostics.
+ * Integrated setup & boot launcher:
+ * 1. Recognizes user's win10.qcow2 safely via SAF (header inspection, read-only).
+ * 2. Prepares atomic working copy in app-private storage with real progress & speed.
+ * 3. Launches in-app QEMU engine and fullscreen VNC display.
  */
 public class MainActivity extends Activity {
     private static final int REQ_PICK_DISK = 42;
     private TextView status;
     private TextView detail;
     private ProgressBar progress;
+    private ProgressBar copyProgressBar;
+    private TextView copyStats;
+    private Button pickBtn;
+    private Button startBtn;
     private Button exportBtn;
+    private Uri selectedDiskUri;
     private String lastDiagnosticReport = "";
 
     @Override protected void onCreate(Bundle s) {
@@ -64,9 +71,24 @@ public class MainActivity extends Activity {
         progress = new ProgressBar(this);
         progress.setVisibility(View.GONE);
 
-        Button pick = new Button(this);
-        pick.setText(R.string.pick_disk);
-        pick.setOnClickListener(v -> pickDisk());
+        copyProgressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        copyProgressBar.setVisibility(View.GONE);
+        copyProgressBar.setMax(100);
+
+        copyStats = text("", 13, Color.rgb(88, 166, 255), false);
+        copyStats.setVisibility(View.GONE);
+        copyStats.setPadding(0, d(6), 0, d(14));
+
+        pickBtn = new Button(this);
+        pickBtn.setText(R.string.pick_disk);
+        pickBtn.setOnClickListener(v -> pickDisk());
+
+        startBtn = new Button(this);
+        startBtn.setText(R.string.start_windows);
+        startBtn.setBackgroundColor(Color.rgb(46, 160, 67));
+        startBtn.setTextColor(Color.WHITE);
+        startBtn.setVisibility(View.GONE);
+        startBtn.setOnClickListener(v -> startWindows());
 
         exportBtn = new Button(this);
         exportBtn.setText(R.string.export_diagnostics);
@@ -78,11 +100,22 @@ public class MainActivity extends Activity {
         root.addView(status);
         root.addView(detail);
         root.addView(progress);
-        root.addView(pick);
+        root.addView(copyProgressBar);
+        root.addView(copyStats);
+        root.addView(startBtn);
+        root.addView(pickBtn);
         root.addView(exportBtn);
 
         scroll.addView(root);
         setContentView(scroll);
+
+        // Auto-detect if working disk is already prepared
+        if (DiskImporter.isDiskReady(this)) {
+            status.setText(R.string.inspection_done);
+            status.setTextColor(Color.rgb(46, 160, 67));
+            detail.setText(getString(R.string.disk_recognized) + "\n\n" + getString(R.string.original_preserved));
+            startBtn.setVisibility(View.VISIBLE);
+        }
     }
 
     private void pickDisk() {
@@ -102,15 +135,16 @@ public class MainActivity extends Activity {
             status.setText(R.string.status_no_disk);
             return;
         }
-        Uri uri = data.getData();
+        selectedDiskUri = data.getData();
         try {
-            getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        } catch (SecurityException ignored) { /* one-shot grant acceptable for inspection */ }
+            getContentResolver().takePersistableUriPermission(selectedDiskUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (SecurityException ignored) { /* one-shot grant acceptable */ }
 
         status.setText(R.string.inspecting_disk);
         status.setTextColor(Color.rgb(88, 166, 255));
         detail.setText("");
         progress.setVisibility(View.VISIBLE);
+        startBtn.setVisibility(View.GONE);
         exportBtn.setVisibility(View.GONE);
 
         new Thread(() -> {
@@ -120,9 +154,9 @@ public class MainActivity extends Activity {
             String timestamp = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
             diag.append("LATCHI WIN PC — Diagnostic Report\n");
             diag.append("Time: ").append(timestamp).append("\n");
-            diag.append("File URI: ").append(uri.toString()).append("\n\n");
+            diag.append("File URI: ").append(selectedDiskUri.toString()).append("\n\n");
 
-            try (InputStream in = getContentResolver().openInputStream(uri)) {
+            try (InputStream in = getContentResolver().openInputStream(selectedDiskUri)) {
                 if (in == null) throw new java.io.IOException("CANNOT_OPEN_URI_STREAM");
                 Qcow2.Header h = Qcow2.inspectHeader(in);
                 success = true;
@@ -168,8 +202,66 @@ public class MainActivity extends Activity {
                 status.setTextColor(finalSuccess ? Color.rgb(46, 160, 67) : Color.rgb(248, 81, 73));
                 detail.setText(finalOut);
                 exportBtn.setVisibility(View.VISIBLE);
+                if (finalSuccess) {
+                    startBtn.setVisibility(View.VISIBLE);
+                }
             });
         }, "qcow2-inspect").start();
+    }
+
+    private void startWindows() {
+        if (DiskImporter.isDiskReady(this)) {
+            launchVnc();
+            return;
+        }
+        if (selectedDiskUri == null) {
+            Toast.makeText(this, R.string.status_no_disk, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Start import and copy
+        startBtn.setEnabled(false);
+        pickBtn.setEnabled(false);
+        copyProgressBar.setVisibility(View.VISIBLE);
+        copyStats.setVisibility(View.VISIBLE);
+
+        new Thread(() -> {
+            try {
+                DiskImporter.importFromSaf(this, selectedDiskUri, (copied, total, pct, speed) -> runOnUiThread(() -> {
+                    String copiedStr = formatBytes(copied);
+                    String totalStr = total > 0 ? formatBytes(total) : "?";
+                    if (pct >= 0) {
+                        copyProgressBar.setIndeterminate(false);
+                        copyProgressBar.setProgress(pct);
+                        copyStats.setText(getString(R.string.copying_disk, copiedStr, totalStr, pct, speed));
+                    } else {
+                        copyProgressBar.setIndeterminate(true);
+                        copyStats.setText(getString(R.string.copying_indeterminate, copiedStr, speed));
+                    }
+                }));
+
+                runOnUiThread(() -> {
+                    copyProgressBar.setVisibility(View.GONE);
+                    copyStats.setText(R.string.copy_complete);
+                    launchVnc();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    copyProgressBar.setVisibility(View.GONE);
+                    copyStats.setVisibility(View.GONE);
+                    startBtn.setEnabled(true);
+                    pickBtn.setEnabled(true);
+                    status.setText(R.string.inspection_done);
+                    status.setTextColor(Color.rgb(248, 81, 73));
+                    detail.setText("Import error: " + e.getMessage());
+                });
+            }
+        }, "disk-copy-worker").start();
+    }
+
+    private void launchVnc() {
+        Intent intent = new Intent(this, VncActivity.class);
+        startActivity(intent);
     }
 
     private void exportDiagnostics() {
@@ -185,7 +277,13 @@ public class MainActivity extends Activity {
                     .putExtra(Intent.EXTRA_SUBJECT, "LATCHI WIN PC Diagnostic Report")
                     .putExtra(Intent.EXTRA_TEXT, lastDiagnosticReport);
             startActivity(Intent.createChooser(share, getString(R.string.export_diagnostics)));
-        } catch (Exception ignored) { /* clipboard already populated */ }
+        } catch (Exception ignored) {}
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024 * 1024) return String.format(Locale.US, "%.1f KB", bytes / 1024.0);
+        if (bytes < 1024 * 1024 * 1024) return String.format(Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        return String.format(Locale.US, "%.2f GB", bytes / (1024.0 * 1024.0 * 1024.0));
     }
 
     private TextView text(String t, int sp, int color, boolean bold) {

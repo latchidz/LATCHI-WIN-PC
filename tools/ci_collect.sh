@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LATCHI WIN PC (next) — verify the assembled APK and collect matching evidence only.
 set -euo pipefail
-APK="$CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-1.0.0-alpha2-test-arm64-v8a.apk"
+APK="$CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-1.0.0-alpha3-test-arm64-v8a.apk"
 cp app/build/outputs/apk/debug/app-debug.apk "$APK"
 python3 tools/verify_apk.py --apk "$APK" --tools "$ANDROID_HOME/build-tools/36.0.0" --output verification/apk-static.json
 python3 tools/bundle_sources.py --output "$CM_EXPORT_DIR/LATCHI-WIN-PC-NEXT-corresponding-source.zip"

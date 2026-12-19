@@ -1,5 +1,25 @@
 # Changelog — LATCHI WIN PC (Next Generation)
 
+## 1.0.0-alpha3-test (versionCode 3) — المرحلة B: مسار النسخ الآمن وتشغيل محرك QEMU وعرض VNC المدمج
+
+**العربية**
+
+- تنفيذ مسار النسخ الآمن المستقل من SAF إلى مساحة التطبيق الخاصة مع شريط تقدم حقيقي وحساب السرعة والبيانات المنقولة.
+- حماية القرص الأصلي في Download للقراءة فقط بشكل دائم وتجهيز نسخة العمل `win10.qcow2` بالتحقق الذري.
+- بناء وتضمين جسر JNI للمحرك واستخراج ملفات البيوس تلقائياً (`bios-256k.bin`, `vgabios-stdvga.bin`, `kvmvapic.bin`).
+- تشغيل محرك QEMU في مسار خلفي مخصص بنفس إعدادات Termux المرجعية المؤكدة (`-m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -vga std -net nic -net user`).
+- عميل عرض VNC مدمج عبر `SurfaceView` باستخدام بروتوكول RFB المُنقذ، يعرض ويندوز داخل التطبيق مباشرة دون الحاجة لأي تطبيق خارجي مثل RealVNC أو Termux.
+- دعم إدخال اللمس ونقرات الماوس ولوحة المفاتيح الافتراضية مع زر لإيقاف التشغيل الآمن عبر بروتوكول QMP.
+
+**English**
+
+- Phase B milestone: App-private safe disk copy with real progress, transfer speed, and atomic rename.
+- Original file in Download strictly preserved read-only; working copy prepared in isolated app storage.
+- Pinned JNI engine bridge (`VMExecutor`) and automated BIOS rom extraction (`bios-256k.bin`, `vgabios-stdvga.bin`, `kvmvapic.bin`).
+- QEMU execution on dedicated background thread matching proven reference Termux parameters (`-m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -vga std -net nic -net user`).
+- Embedded in-app VNC display via `SurfaceView` using verified `RfbProtocol` core (no external RealVNC / Termux required).
+- Integrated touch/mouse translation, soft keyboard support, and safe ACPI shutdown dialog.
+
 ## 1.0.0-alpha2-test (versionCode 2) — إصلاح فاحص QCOW2 وتشخيص الأقراص
 
 **العربية**

@@ -50,4 +50,19 @@
     <string name="preparing_engine">جاري تجهيز المحرك وملفات البيوس…</string>
     <string name="engine_stopped_notice">توقفت عملية محرك QEMU الافتراضي.</string>
     <string name="vm_status_notice">حالة الجهاز الافتراضي</string>
+
+    <!-- Diagnostics & Self Test additions -->
+    <string name="engine_self_test_title">اختبار المحرك المستقل (SeaBIOS)</string>
+    <string name="engine_self_test_desc">تشغيل محاكي QEMU بذاكرة 256 ميغابايت وبدون أي قرص للتأكد من عمل المحرك، البيوس، وشاشة العرض بشكل مستقل.</string>
+    <string name="engine_self_test_btn">بدء اختبار المحرك المستقل</string>
+    <string name="waiting_boot_title">جاري تشغيل الحاسوب الافتراضي…</string>
+    <string name="waiting_step_disk">تم التحقق من القرص</string>
+    <string name="waiting_step_mem">تم فحص سياسة الذاكرة</string>
+    <string name="waiting_step_engine">تم تهيئة محرك QEMU</string>
+    <string name="waiting_step_connect">جاري الاتصال بخادم العرض VNC</string>
+    <string name="waiting_step_frame">انتظار استقبال أول إطار</string>
+    <string name="view_details">عرض التفاصيل والتشخيص</string>
+    <string name="connection_failed_title">تعذر الاتصال بشاشة Windows</string>
+    <string name="reconnect">إعادة الاتصال</string>
+    <string name="show_stderr">عرض سجل أخطاء المحرك (stderr)</string>
 </resources>

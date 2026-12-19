@@ -35,7 +35,7 @@ import java.util.Locale;
 /**
  * Modern Material 3 Virtualization Dashboard for LATCHI WIN PC.
  * Displays host device metrics, SAF disk selector with read-only guarantee,
- * real copy progress bar, and one-tap Windows 10 launcher.
+ * standalone ENGINE_SELF_TEST launcher, real copy progress bar, and one-tap Windows 10 launcher.
  */
 public class MainActivity extends Activity {
     private static final int REQ_PICK_DISK = 42;
@@ -75,12 +75,39 @@ public class MainActivity extends Activity {
         tagline.setText(R.string.app_tagline);
         tagline.setTextSize(14);
         tagline.setTextColor(Color.rgb(139, 148, 158));
-        tagline.setPadding(0, dp(4), 0, dp(20));
+        tagline.setPadding(0, dp(4), 0, dp(16));
 
         root.addView(title);
         root.addView(tagline);
 
-        // 2. Device Resources Card
+        // 2. Standalone Engine Self-Test Card (Verification without guest disk)
+        LinearLayout selfTestCard = createCard();
+        TextView selfTestTitle = createCardTitle(getString(R.string.engine_self_test_title));
+        TextView selfTestDesc = new TextView(this);
+        selfTestDesc.setText(R.string.engine_self_test_desc);
+        selfTestDesc.setTextSize(13);
+        selfTestDesc.setTextColor(Color.rgb(139, 148, 158));
+        selfTestDesc.setLineSpacing(dp(3), 1f);
+
+        Button runSelfTestBtn = new Button(this);
+        runSelfTestBtn.setText(R.string.engine_self_test_btn);
+        runSelfTestBtn.setBackgroundResource(R.drawable.btn_secondary);
+        runSelfTestBtn.setTextColor(Color.rgb(88, 166, 255));
+        runSelfTestBtn.setTextSize(14);
+        runSelfTestBtn.setTypeface(null, android.graphics.Typeface.BOLD);
+        runSelfTestBtn.setOnClickListener(v -> launchSelfTest());
+
+        LinearLayout.LayoutParams stBtnParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+        stBtnParams.setMargins(0, dp(10), 0, 0);
+        runSelfTestBtn.setLayoutParams(stBtnParams);
+
+        selfTestCard.addView(selfTestTitle);
+        selfTestCard.addView(selfTestDesc);
+        selfTestCard.addView(runSelfTestBtn);
+        root.addView(selfTestCard);
+
+        // 3. Device Resources Card
         LinearLayout specsCard = createCard();
         TextView specsTitle = createCardTitle(getString(R.string.device_resources_title));
 
@@ -107,7 +134,7 @@ public class MainActivity extends Activity {
         specsCard.addView(specsBody);
         root.addView(specsCard);
 
-        // 3. Disk Card
+        // 4. Windows Disk Card
         LinearLayout diskCard = createCard();
         TextView diskTitle = createCardTitle(getString(R.string.pick_disk));
 
@@ -150,7 +177,7 @@ public class MainActivity extends Activity {
         diskCard.addView(resetDiskBtn);
         root.addView(diskCard);
 
-        // 4. Progress Card
+        // 5. Progress Card (during import)
         progressCard = createCard();
         progressCard.setVisibility(View.GONE);
 
@@ -168,7 +195,7 @@ public class MainActivity extends Activity {
         progressCard.addView(copyStatsText);
         root.addView(progressCard);
 
-        // 5. Primary Start Windows Button
+        // 6. Primary Start Windows Button
         startWindowsBtn = new Button(this);
         startWindowsBtn.setText(R.string.start_windows);
         startWindowsBtn.setBackgroundResource(R.drawable.btn_primary);
@@ -184,7 +211,7 @@ public class MainActivity extends Activity {
         startWindowsBtn.setLayoutParams(startParams);
         root.addView(startWindowsBtn);
 
-        // 6. Export Diagnostics Button
+        // 7. Export Diagnostics Button
         exportDiagBtn = new Button(this);
         exportDiagBtn.setText(R.string.export_diagnostics);
         exportDiagBtn.setBackgroundResource(R.drawable.btn_secondary);
@@ -212,6 +239,12 @@ public class MainActivity extends Activity {
             startWindowsBtn.setVisibility(View.VISIBLE);
             resetDiskBtn.setVisibility(View.VISIBLE);
         }
+    }
+
+    private void launchSelfTest() {
+        Intent i = new Intent(this, VncActivity.class);
+        i.putExtra(VncActivity.EXTRA_SELF_TEST, true);
+        startActivity(i);
     }
 
     private void pickDisk() {

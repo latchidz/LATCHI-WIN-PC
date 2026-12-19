@@ -50,4 +50,19 @@
     <string name="preparing_engine">Préparation du moteur et des ROMs SeaBIOS…</string>
     <string name="engine_stopped_notice">Le processus du moteur QEMU s\'est arrêté.</string>
     <string name="vm_status_notice">État de la machine virtuelle</string>
+
+    <!-- Diagnostics & Self Test additions -->
+    <string name="engine_self_test_title">Auto-test du moteur (SeaBIOS)</string>
+    <string name="engine_self_test_desc">Démarrer QEMU avec 256 Mo de RAM et sans disque pour vérifier le BIOS, le CPU et l\'affichage.</string>
+    <string name="engine_self_test_btn">LANCER L\'AUTO-TEST</string>
+    <string name="waiting_boot_title">Démarrage du PC virtuel…</string>
+    <string name="waiting_step_disk">Disque vérifié</string>
+    <string name="waiting_step_mem">Politique mémoire vérifiée</string>
+    <string name="waiting_step_engine">Moteur QEMU initialisé</string>
+    <string name="waiting_step_connect">Connexion au serveur VNC</string>
+    <string name="waiting_step_frame">En attente de la première image</string>
+    <string name="view_details">Afficher les diagnostics</string>
+    <string name="connection_failed_title">Impossible de se connecter à l\'affichage</string>
+    <string name="reconnect">Reconnecter</string>
+    <string name="show_stderr">Afficher le journal stderr</string>
 </resources>

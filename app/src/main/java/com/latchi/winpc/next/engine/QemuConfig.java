@@ -5,10 +5,8 @@ package com.latchi.winpc.next.engine;
 import java.io.File;
 
 /**
- * Encapsulates the VM execution parameters.
- * Exactly matches the verified reference Termux command line:
- * -m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -vga std -net nic -net user
- * plus usb-tablet pointer coordination and QMP lifecycle control.
+ * Encapsulates VM execution parameters.
+ * Supports standard Windows 10 boot and standalone ENGINE_SELF_TEST modes.
  */
 public final class QemuConfig {
     public final File diskFile;
@@ -16,13 +14,23 @@ public final class QemuConfig {
     public final int smpCores;
     public final int vncPort;
     public final File qmpSocketFile;
+    public final boolean selfTestMode;
 
     public QemuConfig(File disk, int ram, int smp, int port, File qmp) {
+        this(disk, ram, smp, port, qmp, false);
+    }
+
+    public QemuConfig(File disk, int ram, int smp, int port, File qmp, boolean selfTest) {
         this.diskFile = disk;
         this.ramMb = ram;
         this.smpCores = smp;
         this.vncPort = port;
         this.qmpSocketFile = qmp;
+        this.selfTestMode = selfTest;
+    }
+
+    public static QemuConfig createSelfTest(File qmp) {
+        return new QemuConfig(null, 256, 1, VncEndpoint.PORT, qmp, true);
     }
 
     public String[] buildArgs(String romsDir) {
@@ -33,6 +41,7 @@ public final class QemuConfig {
                 .setSmpCores(smpCores)
                 .setVncPort(vncPort)
                 .setQmpSocketFile(qmpSocketFile)
+                .setSelfTestMode(selfTestMode)
                 .build();
     }
 }

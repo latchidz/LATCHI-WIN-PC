@@ -8,17 +8,17 @@ import java.util.List;
 
 /**
  * Builds the exact COMPATIBILITY_REFERENCE execution profile for QEMU.
- * Strictly adheres to the proven reference Termux command line:
- * -m 2048 -smp 2 -drive file=...,format=qcow2,if=ide -vga std -net nic -net user -vnc 127.0.0.1:1
- * with -bios for SeaBIOS resolution, -qmp for clean shutdown, and -device usb-tablet for absolute touch.
+ * Unifies VNC display argument via VncEndpoint, adds explicit -display none to prevent
+ * SDL/host graphics initialization errors, and supports standalone ENGINE_SELF_TEST mode.
  */
 public final class QemuCommandBuilder {
     private File diskFile;
     private File romsDir;
     private int ramMb = MemoryPolicy.DEFAULT_RAM_MB;
     private int smpCores = 2;
-    private int vncPort = 5901;
+    private int vncPort = VncEndpoint.PORT;
     private File qmpSocketFile;
+    private boolean selfTestMode = false;
 
     public QemuCommandBuilder setDiskFile(File disk) {
         this.diskFile = disk;
@@ -50,8 +50,13 @@ public final class QemuCommandBuilder {
         return this;
     }
 
+    public QemuCommandBuilder setSelfTestMode(boolean selfTest) {
+        this.selfTestMode = selfTest;
+        return this;
+    }
+
     public String[] build() {
-        if (diskFile == null || !diskFile.exists()) {
+        if (!selfTestMode && (diskFile == null || !diskFile.exists())) {
             throw new IllegalStateException("QEMU cannot start: disk file does not exist or is not set.");
         }
         if (romsDir == null || !romsDir.exists()) {
@@ -61,12 +66,15 @@ public final class QemuCommandBuilder {
         List<String> args = new ArrayList<>();
         args.add("qemu");
 
-        // BIOS and ROM directory path
+        // SeaBIOS and ROM directory path
         args.add("-L");
         args.add(romsDir.getAbsolutePath());
 
-        // Explicit BIOS pointer to eliminate fallback ambiguity
+        // Explicit SeaBIOS binary pointer
         File biosFile = new File(romsDir, "bios-256k.bin");
+        if (!biosFile.exists() || biosFile.length() <= 0) {
+            biosFile = new File(romsDir, "bios.bin");
+        }
         if (biosFile.exists() && biosFile.length() > 0) {
             args.add("-bios");
             args.add(biosFile.getAbsolutePath());
@@ -76,41 +84,50 @@ public final class QemuCommandBuilder {
         args.add("-M");
         args.add("pc");
 
-        // System resources
-        args.add("-m");
-        args.add(String.valueOf(ramMb));
+        if (selfTestMode) {
+            // Standalone Engine Self Test: verify BIOS, TCG, VGA, and VNC without guest disk
+            args.add("-accel");
+            args.add("tcg");
+            args.add("-m");
+            args.add("256");
+            args.add("-smp");
+            args.add("1");
+            args.add("-vga");
+            args.add("std");
+            args.add("-nic");
+            args.add("none");
+        } else {
+            // Full Windows 10 VM execution
+            args.add("-m");
+            args.add(String.valueOf(ramMb));
+            args.add("-smp");
+            args.add(String.valueOf(smpCores));
+            args.add("-drive");
+            args.add("file=" + diskFile.getAbsolutePath() + ",format=qcow2,if=ide");
+            args.add("-vga");
+            args.add("std");
+            args.add("-net");
+            args.add("nic");
+            args.add("-net");
+            args.add("user");
+            args.add("-usb");
+            args.add("-device");
+            args.add("usb-tablet");
+        }
 
-        args.add("-smp");
-        args.add(String.valueOf(smpCores));
+        // Disable host windowing / SDL / Wayland backends
+        args.add("-display");
+        args.add("none");
 
-        // Primary IDE hard disk with strict QCOW2 format
-        args.add("-drive");
-        args.add("file=" + diskFile.getAbsolutePath() + ",format=qcow2,if=ide");
-
-        // Standard VGA graphics
-        args.add("-vga");
-        args.add("std");
-
-        // In-app display bridge: strictly bound to local loopback (never wildcard ':')
+        // Local loopback VNC server
         args.add("-vnc");
-        args.add("127.0.0.1:" + (vncPort - 5900));
+        args.add(VncEndpoint.qemuArgument());
 
-        // QMP control socket for clean ACPI shutdown
+        // QMP control socket for ACPI lifecycle management and status queries
         if (qmpSocketFile != null) {
             args.add("-qmp");
             args.add("unix:" + qmpSocketFile.getAbsolutePath() + ",server=on,wait=off");
         }
-
-        // User-mode networking
-        args.add("-net");
-        args.add("nic");
-        args.add("-net");
-        args.add("user");
-
-        // USB tablet for absolute touch screen coordination
-        args.add("-usb");
-        args.add("-device");
-        args.add("usb-tablet");
 
         return args.toArray(new String[0]);
     }

@@ -50,4 +50,19 @@
     <string name="preparing_engine">Preparing engine and SeaBIOS ROMs…</string>
     <string name="engine_stopped_notice">The QEMU engine process has stopped.</string>
     <string name="vm_status_notice">Virtual Machine Status</string>
+
+    <!-- Diagnostics & Self Test additions -->
+    <string name="engine_self_test_title">Engine Self Test (SeaBIOS)</string>
+    <string name="engine_self_test_desc">Run QEMU with 256MB RAM and no disk to independently verify BIOS, CPU emulation, and display rendering.</string>
+    <string name="engine_self_test_btn">START ENGINE SELF TEST</string>
+    <string name="waiting_boot_title">Starting Virtual PC…</string>
+    <string name="waiting_step_disk">Disk verified</string>
+    <string name="waiting_step_mem">Memory policy checked</string>
+    <string name="waiting_step_engine">QEMU engine initialized</string>
+    <string name="waiting_step_connect">Connecting to VNC server</string>
+    <string name="waiting_step_frame">Waiting for first frame</string>
+    <string name="view_details">View Diagnostics</string>
+    <string name="connection_failed_title">Cannot Connect to Windows Display</string>
+    <string name="reconnect">Reconnect</string>
+    <string name="show_stderr">View Engine Stderr Log</string>
 </resources>

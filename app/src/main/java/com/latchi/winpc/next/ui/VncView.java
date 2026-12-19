@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
@@ -16,57 +17,52 @@ import android.view.SurfaceView;
 import com.latchi.winpc.next.core.rfb.RfbKeys;
 import com.latchi.winpc.next.core.rfb.RfbProtocol;
 import com.latchi.winpc.next.diagnostics.RuntimeLog;
+import com.latchi.winpc.next.display.RfbConnection;
+import com.latchi.winpc.next.engine.VncEndpoint;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.Socket;
 
 /**
  * High-performance SurfaceView VNC client renderer using the verified RfbProtocol core.
- * Features retry connection with on-screen visual status, aspect-ratio scaling,
- * direct touch / USB-tablet pointer coordination, and thread-safe key event dispatch.
+ * Uses RfbConnection with stepped backoff, detailed stage progression, and robust touch/key bridges.
  */
 public class VncView extends SurfaceView implements SurfaceHolder.Callback {
-    private static final String TAG = "VncView";
-    private final int port;
+    private static final String TAG = "LATCHI_VNCVIEW";
+
+    public interface StateListener {
+        void onStageChanged(String stage, String detail);
+        void onFirstFrameRendered();
+        void onConnectionFailed(String reason, Throwable cause);
+        void onDisconnected(String reason);
+    }
+
+    private StateListener stateListener;
     private volatile boolean running;
     private Thread worker;
-    private Socket socket;
+    private RfbConnection rfbConnection;
     private OutputStream out;
+
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private final Paint statusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix drawMatrix = new Matrix();
     private final RectF srcRect = new RectF();
     private final RectF dstRect = new RectF();
     private float scaleX = 1f, scaleY = 1f, offsetX = 0f, offsetY = 0f;
     private int guestW = 1024, guestH = 768;
+    private boolean firstFrameDrawn = false;
 
-    public interface ConnectionListener {
-        void onConnected();
-        void onDisconnected(String reason);
-    }
-
-    private ConnectionListener connectionListener;
-
-    public VncView(Context context, int vncPort) {
+    public VncView(Context context) {
         super(context);
-        this.port = vncPort;
         getHolder().addCallback(this);
         setFocusable(true);
         setFocusableInTouchMode(true);
-
-        statusPaint.setColor(Color.rgb(88, 166, 255));
-        statusPaint.setTextSize(spToPx(16));
-        statusPaint.setTextAlign(Paint.Align.CENTER);
     }
 
-    public void setConnectionListener(ConnectionListener listener) {
-        this.connectionListener = listener;
+    public void setStateListener(StateListener listener) {
+        this.stateListener = listener;
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {
-        running = true;
-        worker = new Thread(this::vncLoop, "vnc-render-worker");
-        worker.start();
+        startClient();
     }
 
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
@@ -74,12 +70,26 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        stopClient();
+    }
+
+    public synchronized void startClient() {
+        if (running) return;
+        running = true;
+        firstFrameDrawn = false;
+        worker = new Thread(this::vncLoop, "vnc-render-worker");
+        worker.start();
+    }
+
+    public synchronized void stopClient() {
         running = false;
-        if (socket != null) {
-            try { socket.close(); } catch (Exception ignored) {}
+        if (rfbConnection != null) {
+            try { rfbConnection.close(); } catch (Exception ignored) {}
+            rfbConnection = null;
         }
         if (worker != null) {
             try { worker.join(1000); } catch (InterruptedException ignored) {}
+            worker = null;
         }
     }
 
@@ -96,91 +106,108 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         offsetY = values[Matrix.MTRANS_Y];
     }
 
-    private void drawStatus(String message) {
-        SurfaceHolder holder = getHolder();
-        if (holder == null) return;
-        Canvas canvas = holder.lockCanvas();
-        if (canvas != null) {
-            try {
-                canvas.drawColor(Color.rgb(13, 17, 23));
-                float cx = getWidth() / 2.0f;
-                float cy = getHeight() / 2.0f;
-                canvas.drawText(message, cx, cy, statusPaint);
-            } finally {
-                holder.unlockCanvasAndPost(canvas);
-            }
+    private void notifyStage(String stage, String detail) {
+        Log.i(TAG, "STAGE: " + stage + " | " + detail);
+        RuntimeLog.info("VNC_STAGE", stage + ": " + detail);
+        if (stateListener != null) {
+            post(() -> stateListener.onStageChanged(stage, detail));
         }
     }
 
     private void vncLoop() {
-        int retries = 0;
-        final int maxRetries = 40;
+        int[] backoffMs = {100, 200, 400, 800, 1000, 1200, 1500, 2000};
+        int attempt = 0;
+        final int maxAttempts = 25;
+        Throwable lastError = null;
 
-        while (running && retries < maxRetries) {
+        notifyStage("TCP_CONNECT_BEGIN", "Connecting to " + VncEndpoint.HOST + ":" + VncEndpoint.PORT);
+
+        while (running && attempt < maxAttempts) {
+            attempt++;
             try {
-                drawStatus("جاري الاتصال بواجهة ويندوز 10... (" + (retries + 1) + "/" + maxRetries + ")");
-                socket = new Socket("127.0.0.1", port);
-                socket.setTcpNoDelay(true);
-                RuntimeLog.info("VNC_CLIENT", "Connected to local VNC server at 127.0.0.1:" + port);
+                notifyStage("TCP_CONNECT_ATTEMPT", "Attempt " + attempt + "/" + maxAttempts);
+                rfbConnection = RfbConnection.open(VncEndpoint.HOST, VncEndpoint.PORT, 2000, 3000);
+                notifyStage("TCP_CONNECTED", "Connected to local display socket.");
                 break;
-            } catch (Exception e) {
-                retries++;
-                try { Thread.sleep(500); } catch (InterruptedException ie) { return; }
+            } catch (Throwable t) {
+                lastError = t;
+                int delay = backoffMs[Math.min(attempt - 1, backoffMs.length - 1)];
+                try { Thread.sleep(delay); } catch (InterruptedException ie) { return; }
             }
         }
 
-        if (socket == null || !socket.isConnected()) {
-            RuntimeLog.warn("VNC_CLIENT", "Failed to connect to VNC server after " + maxRetries + " attempts.");
-            drawStatus("تعذر الاتصال بخادم الشاشة المحلي (127.0.0.1:" + port + ")");
-            if (connectionListener != null) {
-                post(() -> connectionListener.onDisconnected("VNC_CONNECTION_TIMEOUT"));
+        if (rfbConnection == null) {
+            String errStr = (lastError != null) ? lastError.getClass().getSimpleName() + ": " + lastError.getMessage() : "TIMEOUT";
+            Log.e(TAG, "VNC_CONNECTION_FAILED: " + errStr);
+            RuntimeLog.warn("VNC_CLIENT", "Failed to connect to local display: " + errStr);
+            final Throwable finalErr = lastError;
+            if (stateListener != null) {
+                post(() -> stateListener.onConnectionFailed(errStr, finalErr));
             }
             return;
         }
 
-        if (connectionListener != null) {
-            post(connectionListener::onConnected);
-        }
-
-        try (InputStream in = socket.getInputStream();
-             OutputStream os = socket.getOutputStream()) {
+        try (RfbConnection conn = rfbConnection;
+             InputStream in = conn.getInputStream();
+             OutputStream os = conn.getOutputStream()) {
             this.out = os;
 
-            // 1. RFB Handshake
+            // 1. Version Handshake
+            notifyStage("RFB_GREETING_RECEIVED", "Server banner: " + conn.getServerVersion().trim());
             RfbProtocol.readServerVersion(in);
             os.write(RfbProtocol.VERSION);
             os.flush();
+            notifyStage("RFB_VERSION_NEGOTIATED", "Protocol 3.8 selected.");
 
+            // 2. Security Handshake
             byte[] chosen = RfbProtocol.readSecurityTypesAndChoose(in);
             os.write(chosen);
             os.flush();
+            notifyStage("RFB_SECURITY_NEGOTIATED", "Security None selected.");
 
             RfbProtocol.readSecurityResult(in);
+            notifyStage("RFB_SECURITY_RESULT_OK", "Security result confirmed OK.");
+
+            // 3. Client & Server Init
             os.write(RfbProtocol.clientInit());
             os.flush();
+            notifyStage("RFB_CLIENT_INIT_SENT", "ClientInit shared-flag sent.");
 
             RfbProtocol.ServerInit init = RfbProtocol.readServerInit(in);
             guestW = init.width;
             guestH = init.height;
+            notifyStage("RFB_SERVER_INIT_RECEIVED", "Guest Desktop: " + guestW + "x" + guestH + " (" + init.name + ")");
             post(() -> updateMatrix(getWidth(), getHeight()));
 
-            // 2. Set pixel format and encodings
+            // 4. Pixel Format & Encodings
             os.write(RfbProtocol.setPixelFormat());
+            notifyStage("RFB_PIXEL_FORMAT_CONFIGURED", "32-bit ARGB configured.");
+
             os.write(RfbProtocol.setEncodings());
             os.flush();
+            notifyStage("RFB_ENCODINGS_CONFIGURED", "Encodings Raw + CopyRect + DesktopSize configured.");
 
-            // 3. Framebuffer and Bitmap allocation
+            // 5. Allocate Framebuffer & Bitmap
             RfbProtocol.Framebuffer fb = new RfbProtocol.Framebuffer(guestW, guestH);
             Bitmap bitmap = Bitmap.createBitmap(guestW, guestH, Bitmap.Config.ARGB_8888);
 
-            // 4. Initial full frame update request
+            // 6. Request First Full Frame
             os.write(RfbProtocol.framebufferUpdateRequest(false, 0, 0, guestW, guestH));
             os.flush();
+            notifyStage("RFB_UPDATE_REQUESTED", "Initial full frame requested.");
 
-            // 5. Main frame update event loop
+            // 7. Steady-state render loop
             while (running) {
                 int rects = RfbProtocol.readServerMessage(in, fb);
                 if (rects > 0) {
+                    if (!firstFrameDrawn) {
+                        firstFrameDrawn = true;
+                        notifyStage("RFB_FIRST_FRAME_RECEIVED", "Received " + rects + " rects.");
+                        if (stateListener != null) {
+                            post(stateListener::onFirstFrameRendered);
+                        }
+                    }
+
                     if (fb.resized) {
                         guestW = fb.width;
                         guestH = fb.height;
@@ -188,6 +215,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                         fb.resized = false;
                         post(() -> updateMatrix(getWidth(), getHeight()));
                     }
+
                     bitmap.setPixels(fb.px, 0, fb.width, 0, 0, fb.width, fb.height);
                     SurfaceHolder holder = getHolder();
                     if (holder != null) {
@@ -201,15 +229,17 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                             }
                         }
                     }
+
                     // Request incremental update for next frame
                     os.write(RfbProtocol.framebufferUpdateRequest(true, 0, 0, guestW, guestH));
                     os.flush();
                 }
             }
-        } catch (Exception e) {
-            RuntimeLog.warn("VNC_CLIENT", "VNC display loop finished: " + e.getMessage());
-            if (connectionListener != null) {
-                post(() -> connectionListener.onDisconnected(e.getMessage()));
+        } catch (Throwable t) {
+            Log.w(TAG, "VNC loop stopped: " + t.getMessage());
+            RuntimeLog.warn("VNC_CLIENT", "VNC display loop terminated: " + t.getMessage());
+            if (stateListener != null) {
+                post(() -> stateListener.onDisconnected(t.getMessage()));
             }
         }
     }
@@ -226,7 +256,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         int buttonMask = 0;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_MOVE) {
-            buttonMask = 1; // Left button pressed / drag
+            buttonMask = 1; // Left mouse button
         } else if (action == MotionEvent.ACTION_UP) {
             buttonMask = 0; // Released
         }
@@ -267,9 +297,5 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                 }
             } catch (Exception ignored) {}
         }).start();
-    }
-
-    private float spToPx(float sp) {
-        return sp * getResources().getDisplayMetrics().scaledDensity;
     }
 }

@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- LATCHI WIN PC (next generation). Separate applicationId from the retired
          0.4.x app so old user data is never touched. No sensitive permissions:
          disks arrive via SAF; the engine runs fully offline after first setup. -->
     <application
+        android:name=".LatchiApplication"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
@@ -12,6 +18,7 @@
         android:extractNativeLibs="true"
         android:allowBackup="false"
         android:usesNonSdkApi="false">
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
@@ -21,10 +28,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
         <activity
             android:name=".ui.VncActivity"
             android:exported="false"
             android:hardwareAccelerated="true"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|keyboard|navigation|density|uiMode" />
+
+        <!-- Dedicated :vm process for QEMU virtualization runtime isolation.
+             Protects the main UI process from native signals, memory faults, or QEMU exit() calls. -->
+        <service
+            android:name=".engine.VmService"
+            android:process=":vm"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
     </application>
 </manifest>

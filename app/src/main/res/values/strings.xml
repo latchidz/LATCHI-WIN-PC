@@ -2,23 +2,52 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="app_name">LATCHI WIN PC</string>
-    <string name="app_tagline">Run your own Windows system on your phone</string>
+    <string name="app_tagline">Run Windows 10 on your phone safely and offline</string>
+    <string name="device_resources_title">Device Resources</string>
+    <string name="device_specs_summary">Architecture: %1$s | CPU: %2$d cores | RAM: %3$s</string>
+    <string name="device_storage_summary">Internal Free Storage: %1$s</string>
+    <string name="recommended_ram_label">Recommended Guest RAM: %1$d MB</string>
     <string name="status_no_disk">No Windows disk selected yet</string>
-    <string name="pick_disk">Choose your ready Windows disk</string>
+    <string name="pick_disk">Choose Windows 10 Disk (win10.qcow2)</string>
     <string name="inspecting_disk">Inspecting Windows disk…</string>
     <string name="inspection_done">Disk inspection finished</string>
-    <string name="disk_recognized">✓ Windows disk recognized (qcow2)</string>
+    <string name="disk_recognized">✓ Windows disk recognized and ready</string>
     <string formatted="true" name="disk_detail">Format: QCOW2 v%1$d\nVirtual capacity: %2$d GiB\nClean shutdown: %3$s\nlazy_refcounts: %4$s\nInternal snapshots: %5$d\nHeader length: %6$d bytes</string>
     <string formatted="true" name="disk_rejected">Disk rejected:\n%1$s</string>
     <string name="export_diagnostics">Export Diagnostic Report</string>
     <string name="diagnostics_copied">Diagnostic report copied to clipboard</string>
-    <string name="original_preserved">Original file in Download is fully protected read-only.</string>
-    <string name="start_windows">START WINDOWS</string>
+    <string name="original_preserved">Original file in Download is strictly protected read-only.</string>
+    <string name="start_windows">START WINDOWS 10</string>
     <string formatted="true" name="copying_disk">Preparing working copy: %1$s / %2$s (%3$d%%) — %4$.1f MB/s</string>
     <string formatted="true" name="copying_indeterminate">Preparing working copy: %1$s — %2$.1f MB/s</string>
-    <string name="copy_complete">✓ Working copy ready. Booting Windows…</string>
+    <string name="copy_complete">✓ Working copy ready. Launching Windows…</string>
     <string name="shutdown_title">Power Off Windows</string>
     <string name="shutdown_message">Do you want to safely power off the Windows virtual machine?</string>
     <string name="shutdown_confirm">Power Off</string>
     <string name="cancel">Cancel</string>
+    <string name="reset_disk">Reset Working Copy</string>
+    <string name="reset_disk_confirm">Delete the imported working copy and select a disk again?</string>
+    <string name="reset_disk_action">Reset</string>
+    <string name="step_verify">1. Verify Disk Header</string>
+    <string name="step_import">2. Safe Working Copy</string>
+    <string name="step_roms">3. Prepare SeaBIOS ROMs</string>
+    <string name="step_boot">4. Boot Windows 10 VM</string>
+    <string name="control_center_title">VM Control Center</string>
+    <string name="control_keyboard">Keyboard</string>
+    <string name="control_special_keys">Special Keys (Ctrl, Alt, Win…)</string>
+    <string name="back_to_dashboard">Dashboard</string>
+    <string name="vm_notification_channel_name">LATCHI Virtual Machine Runtime</string>
+    <string name="vm_notification_channel_desc">Background QEMU engine process isolation</string>
+    <string name="vm_notification_title">LATCHI WIN PC — Windows 10 VM</string>
+    <string name="vm_running">Windows 10 is running</string>
+    <string name="vm_stopped">Virtual machine stopped</string>
+    <string name="vm_error">Virtual machine encountered an error</string>
+    <string name="vm_shutting_down">Shutting down virtual machine…</string>
+    <string name="starting_qemu">Starting QEMU engine in isolated process…</string>
+    <string name="waiting_for_display_short">Connecting to local display…</string>
+    <string name="importing_working_disk">Importing working copy…</string>
+    <string name="validating_disk">Validating disk integrity…</string>
+    <string name="preparing_engine">Preparing engine and SeaBIOS ROMs…</string>
+    <string name="engine_stopped_notice">The QEMU engine process has stopped.</string>
+    <string name="vm_status_notice">Virtual Machine Status</string>
 </resources>

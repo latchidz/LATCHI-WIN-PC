@@ -2,23 +2,52 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="app_name">LATCHI WIN PC</string>
-    <string name="app_tagline">Exécutez votre propre Windows sur votre téléphone</string>
+    <string name="app_tagline">Exécutez Windows 10 sur votre téléphone en toute sécurité et hors ligne</string>
+    <string name="device_resources_title">Ressources de l\'appareil hôte</string>
+    <string name="device_specs_summary">Architecture : %1$s | Processeur : %2$d cœurs | Mémoire : %3$s</string>
+    <string name="device_storage_summary">Stockage interne disponible : %1$s</string>
+    <string name="recommended_ram_label">RAM recommandée pour la MV : %1$d Mo</string>
     <string name="status_no_disk">Aucun disque Windows sélectionné</string>
-    <string name="pick_disk">Choisir le disque Windows prêt</string>
-    <string name="inspecting_disk">Inspection du disque Windows en cours…</string>
+    <string name="pick_disk">Choisir le disque Windows 10 (win10.qcow2)</string>
+    <string name="inspecting_disk">Inspection du disque Windows…</string>
     <string name="inspection_done">Inspection du disque terminée</string>
-    <string name="disk_recognized">✓ Disque Windows reconnu (qcow2)</string>
+    <string name="disk_recognized">✓ Disque Windows reconnu et prêt</string>
     <string formatted="true" name="disk_detail">Format : QCOW2 v%1$d\nCapacité virtuelle : %2$d Gio\nArrêt propre : %3$s\nlazy_refcounts : %4$s\nInstantanés internes : %5$d\nLongueur d\'en-tête : %6$d octets</string>
-    <string formatted="true" name="disk_rejected">Disque refusé :\n%1$s</string>
+    <string formatted="true" name="disk_rejected">Disque rejeté :\n%1$s</string>
     <string name="export_diagnostics">Exporter le rapport de diagnostic</string>
     <string name="diagnostics_copied">Rapport de diagnostic copié dans le presse-papiers</string>
-    <string name="original_preserved">Le fichier original dans Download est entièrement protégé en lecture seule.</string>
-    <string name="start_windows">DÉMARRER WINDOWS</string>
+    <string name="original_preserved">Le fichier original dans Téléchargements est strictement protégé en lecture seule.</string>
+    <string name="start_windows">DÉMARRER WINDOWS 10</string>
     <string formatted="true" name="copying_disk">Préparation de la copie de travail : %1$s / %2$s (%3$d%%) — %4$.1f Mo/s</string>
     <string formatted="true" name="copying_indeterminate">Préparation de la copie de travail : %1$s — %2$.1f Mo/s</string>
-    <string name="copy_complete">✓ Copie de travail prête. Démarrage de Windows…</string>
-    <string name="shutdown_title">Arrêter Windows</string>
-    <string name="shutdown_message">Voulez-vous arrêter la machine virtuelle Windows en toute sécurité ?</string>
-    <string name="shutdown_confirm">Arrêter</string>
+    <string name="copy_complete">✓ Copie de travail prête. Démarrage de Windows 10…</string>
+    <string name="shutdown_title">Éteindre Windows</string>
+    <string name="shutdown_message">Voulez-vous éteindre la machine virtuelle Windows en toute sécurité ?</string>
+    <string name="shutdown_confirm">Éteindre</string>
     <string name="cancel">Annuler</string>
+    <string name="reset_disk">Réinitialiser la copie de travail</string>
+    <string name="reset_disk_confirm">Supprimer la copie de travail et sélectionner à nouveau un disque ?</string>
+    <string name="reset_disk_action">Réinitialiser</string>
+    <string name="step_verify">1. Vérifier l\'en-tête du disque</string>
+    <string name="step_import">2. Copie de travail sécurisée</string>
+    <string name="step_roms">3. Préparer les ROMs SeaBIOS</string>
+    <string name="step_boot">4. Démarrer la MV Windows 10</string>
+    <string name="control_center_title">Centre de contrôle MV</string>
+    <string name="control_keyboard">Clavier</string>
+    <string name="control_special_keys">Touches spéciales (Ctrl, Alt, Win…)</string>
+    <string name="back_to_dashboard">Tableau de bord</string>
+    <string name="vm_notification_channel_name">Service d\'exécution MV LATCHI</string>
+    <string name="vm_notification_channel_desc">Isolation du processus du moteur QEMU en arrière-plan</string>
+    <string name="vm_notification_title">LATCHI WIN PC — MV Windows 10</string>
+    <string name="vm_running">Windows 10 est en cours d\'exécution</string>
+    <string name="vm_stopped">Machine virtuelle arrêtée</string>
+    <string name="vm_error">La machine virtuelle a rencontré une erreur</string>
+    <string name="vm_shutting_down">Arrêt de la machine virtuelle en cours…</string>
+    <string name="starting_qemu">Démarrage du moteur QEMU dans un processus isolé…</string>
+    <string name="waiting_for_display_short">Connexion à l\'affichage local…</string>
+    <string name="importing_working_disk">Importation de la copie de travail…</string>
+    <string name="validating_disk">Validation de l\'intégrité du disque…</string>
+    <string name="preparing_engine">Préparation du moteur et des ROMs SeaBIOS…</string>
+    <string name="engine_stopped_notice">Le processus du moteur QEMU s\'est arrêté.</string>
+    <string name="vm_status_notice">État de la machine virtuelle</string>
 </resources>

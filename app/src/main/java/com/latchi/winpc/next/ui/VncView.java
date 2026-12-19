@@ -15,13 +15,15 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import com.latchi.winpc.next.core.rfb.RfbKeys;
 import com.latchi.winpc.next.core.rfb.RfbProtocol;
+import com.latchi.winpc.next.diagnostics.RuntimeLog;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 
 /**
  * High-performance SurfaceView VNC client renderer using the verified RfbProtocol core.
- * Reuses a single Bitmap, scales to screen with preserved aspect ratio, and handles touch.
+ * Features retry connection with on-screen visual status, aspect-ratio scaling,
+ * direct touch / USB-tablet pointer coordination, and thread-safe key event dispatch.
  */
 public class VncView extends SurfaceView implements SurfaceHolder.Callback {
     private static final String TAG = "VncView";
@@ -31,11 +33,19 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
     private Socket socket;
     private OutputStream out;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Paint statusPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix drawMatrix = new Matrix();
     private final RectF srcRect = new RectF();
     private final RectF dstRect = new RectF();
     private float scaleX = 1f, scaleY = 1f, offsetX = 0f, offsetY = 0f;
     private int guestW = 1024, guestH = 768;
+
+    public interface ConnectionListener {
+        void onConnected();
+        void onDisconnected(String reason);
+    }
+
+    private ConnectionListener connectionListener;
 
     public VncView(Context context, int vncPort) {
         super(context);
@@ -43,6 +53,14 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         getHolder().addCallback(this);
         setFocusable(true);
         setFocusableInTouchMode(true);
+
+        statusPaint.setColor(Color.rgb(88, 166, 255));
+        statusPaint.setTextSize(spToPx(16));
+        statusPaint.setTextAlign(Paint.Align.CENTER);
+    }
+
+    public void setConnectionListener(ConnectionListener listener) {
+        this.connectionListener = listener;
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {
@@ -78,27 +96,57 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
         offsetY = values[Matrix.MTRANS_Y];
     }
 
+    private void drawStatus(String message) {
+        SurfaceHolder holder = getHolder();
+        if (holder == null) return;
+        Canvas canvas = holder.lockCanvas();
+        if (canvas != null) {
+            try {
+                canvas.drawColor(Color.rgb(13, 17, 23));
+                float cx = getWidth() / 2.0f;
+                float cy = getHeight() / 2.0f;
+                canvas.drawText(message, cx, cy, statusPaint);
+            } finally {
+                holder.unlockCanvasAndPost(canvas);
+            }
+        }
+    }
+
     private void vncLoop() {
         int retries = 0;
-        while (running && retries < 40) {
+        final int maxRetries = 40;
+
+        while (running && retries < maxRetries) {
             try {
+                drawStatus("جاري الاتصال بواجهة ويندوز 10... (" + (retries + 1) + "/" + maxRetries + ")");
                 socket = new Socket("127.0.0.1", port);
                 socket.setTcpNoDelay(true);
+                RuntimeLog.info("VNC_CLIENT", "Connected to local VNC server at 127.0.0.1:" + port);
                 break;
             } catch (Exception e) {
                 retries++;
                 try { Thread.sleep(500); } catch (InterruptedException ie) { return; }
             }
         }
+
         if (socket == null || !socket.isConnected()) {
-            Log.e(TAG, "Cannot connect to VNC server at 127.0.0.1:" + port);
+            RuntimeLog.warn("VNC_CLIENT", "Failed to connect to VNC server after " + maxRetries + " attempts.");
+            drawStatus("تعذر الاتصال بخادم الشاشة المحلي (127.0.0.1:" + port + ")");
+            if (connectionListener != null) {
+                post(() -> connectionListener.onDisconnected("VNC_CONNECTION_TIMEOUT"));
+            }
             return;
+        }
+
+        if (connectionListener != null) {
+            post(connectionListener::onConnected);
         }
 
         try (InputStream in = socket.getInputStream();
              OutputStream os = socket.getOutputStream()) {
             this.out = os;
-            // 1. Handshake
+
+            // 1. RFB Handshake
             RfbProtocol.readServerVersion(in);
             os.write(RfbProtocol.VERSION);
             os.flush();
@@ -129,7 +177,7 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
             os.write(RfbProtocol.framebufferUpdateRequest(false, 0, 0, guestW, guestH));
             os.flush();
 
-            // 5. Main event loop
+            // 5. Main frame update event loop
             while (running) {
                 int rects = RfbProtocol.readServerMessage(in, fb);
                 if (rects > 0) {
@@ -159,7 +207,10 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                 }
             }
         } catch (Exception e) {
-            Log.w(TAG, "VNC loop stopped: " + e.getMessage());
+            RuntimeLog.warn("VNC_CLIENT", "VNC display loop finished: " + e.getMessage());
+            if (connectionListener != null) {
+                post(() -> connectionListener.onDisconnected(e.getMessage()));
+            }
         }
     }
 
@@ -204,5 +255,21 @@ public class VncView extends SurfaceView implements SurfaceHolder.Callback {
                 }
             } catch (Exception ignored) {}
         }).start();
+    }
+
+    public void sendKeysymDirect(long keysym, boolean down) {
+        if (keysym <= 0 || out == null) return;
+        new Thread(() -> {
+            try {
+                if (out != null) {
+                    out.write(RfbProtocol.keyEvent(down, keysym));
+                    out.flush();
+                }
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private float spToPx(float sp) {
+        return sp * getResources().getDisplayMetrics().scaledDensity;
     }
 }

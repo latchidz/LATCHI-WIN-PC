@@ -2,23 +2,52 @@
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <resources>
     <string name="app_name">LATCHI WIN PC</string>
-    <string name="app_tagline">شغّل نظام ويندوز الخاص بك على هاتفك</string>
+    <string name="app_tagline">شغّل نظام ويندوز 10 على هاتفك بأمان وبدون إنترنت</string>
+    <string name="device_resources_title">موارد الجهاز المضيف</string>
+    <string name="device_specs_summary">المعمارية: %1$s | المعالج: %2$d أنوية | الذاكرة: %3$s</string>
+    <string name="device_storage_summary">المساحة التخزينية المتاحة: %1$s</string>
+    <string name="recommended_ram_label">الذاكرة الموصى بها للمحاكي: %1$d ميغابايت</string>
     <string name="status_no_disk">لم يتم اختيار قرص ويندوز بعد</string>
-    <string name="pick_disk">اختيار ملف Windows الجاهز</string>
+    <string name="pick_disk">اختيار ملف قرص Windows 10 (win10.qcow2)</string>
     <string name="inspecting_disk">جاري فحص قرص ويندوز…</string>
     <string name="inspection_done">انتهى فحص القرص</string>
-    <string name="disk_recognized">✓ تم التعرف على قرص ويندوز (qcow2)</string>
+    <string name="disk_recognized">✓ تم التعرف على قرص ويندوز والتحقق منه</string>
     <string formatted="true" name="disk_detail">الصيغة: QCOW2 v%1$d\nالسعة الافتراضية: %2$d غيغابايت\nعلامة الإغلاق النظيف: %3$s\nlazy_refcounts: %4$s\nاللقطات الداخلية: %5$d\nطول الترويسة: %6$d بايت</string>
     <string formatted="true" name="disk_rejected">تم رفض القرص:\n%1$s</string>
     <string name="export_diagnostics">تصدير تقرير التشخيص</string>
     <string name="diagnostics_copied">تم نسخ التقرير التشخيصي للحافظة</string>
-    <string name="original_preserved">الملف الأصلي في Download محمي بالكامل (للقراءة فقط دون أي تعديل).</string>
-    <string name="start_windows">تشغيل WINDOWS</string>
+    <string name="original_preserved">الملف الأصلي في مجلد التنزيلات محمي تماماً للقراءة فقط دون أي تعديل.</string>
+    <string name="start_windows">تشغيل ويندوز 10</string>
     <string formatted="true" name="copying_disk">جاري تجهيز نسخة العمل الآمنة: %1$s / %2$s (%3$d%%) — %4$.1f ميغابايت/ثانية</string>
     <string formatted="true" name="copying_indeterminate">جاري تجهيز نسخة العمل الآمنة: %1$s — %2$.1f ميغابايت/ثانية</string>
-    <string name="copy_complete">✓ نسخة العمل جاهزة. جاري إقلاع ويندوز…</string>
+    <string name="copy_complete">✓ نسخة العمل جاهزة. جاري إقلاع ويندوز 10…</string>
     <string name="shutdown_title">إيقاف تشغيل Windows</string>
     <string name="shutdown_message">هل تريد إيقاف تشغيل نظام ويندوز بأمان؟</string>
     <string name="shutdown_confirm">إيقاف التشغيل</string>
     <string name="cancel">إلغاء</string>
+    <string name="reset_disk">إعادة تعيين نسخة العمل</string>
+    <string name="reset_disk_confirm">هل تريد حذف نسخة العمل الحالية وإعادة اختيار القرص؟</string>
+    <string name="reset_disk_action">حذف وإعادة تعيين</string>
+    <string name="step_verify">1. التحقق من ترويسة القرص</string>
+    <string name="step_import">2. استيراد نسخة العمل الآمنة</string>
+    <string name="step_roms">3. تهيئة ملفات البيوس SeaBIOS</string>
+    <string name="step_boot">4. إقلاع محاكي ويندوز 10</string>
+    <string name="control_center_title">لوحة التحكم السريعة</string>
+    <string name="control_keyboard">لوحة المفاتيح</string>
+    <string name="control_special_keys">المفاتيح الخاصة (Ctrl, Alt, Win…)</string>
+    <string name="back_to_dashboard">اللوحة الرئيسية</string>
+    <string name="vm_notification_channel_name">خدمة تشغيل محاكي LATCHI</string>
+    <string name="vm_notification_channel_desc">عزل عملية محرك QEMU في الخلفية</string>
+    <string name="vm_notification_title">LATCHI WIN PC — نظام ويندوز 10</string>
+    <string name="vm_running">نظام ويندوز 10 قيد التشغيل</string>
+    <string name="vm_stopped">تم إيقاف الجهاز الافتراضي</string>
+    <string name="vm_error">حدث خطأ في تشغيل الجهاز الافتراضي</string>
+    <string name="vm_shutting_down">جاري إيقاف تشغيل الجهاز الافتراضي…</string>
+    <string name="starting_qemu">جاري بدء محرك QEMU في عملية معزولة…</string>
+    <string name="waiting_for_display_short">جاري الاتصال بواجهة الشاشة المحلية…</string>
+    <string name="importing_working_disk">جاري استيراد نسخة العمل…</string>
+    <string name="validating_disk">جاري التحقق من سلامة القرص…</string>
+    <string name="preparing_engine">جاري تجهيز المحرك وملفات البيوس…</string>
+    <string name="engine_stopped_notice">توقفت عملية محرك QEMU الافتراضي.</string>
+    <string name="vm_status_notice">حالة الجهاز الافتراضي</string>
 </resources>

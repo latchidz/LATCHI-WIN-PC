@@ -1,4 +1,4 @@
 {
- "assertions": 38,
+ "assertions": 40,
  "scope": "host JVM only; device/runtime NOT TESTED"
 }

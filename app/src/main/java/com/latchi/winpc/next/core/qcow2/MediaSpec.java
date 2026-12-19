@@ -10,8 +10,8 @@ package com.latchi.winpc.next.core.qcow2;
  */
 public final class MediaSpec {
     private MediaSpec() {}
-    /** Maximum accepted virtual capacity: 64 GiB. */
-    public static final long DISK_BYTES = 64L << 30;
+    /** Maximum accepted virtual capacity: 512 GiB. */
+    public static final long DISK_BYTES = 512L << 30;
     /** Required qcow2 cluster size for the engine profile: 64 KiB. */
     public static final int CLUSTER_BITS = 16;
     public static final int CLUSTER = 1 << CLUSTER_BITS;

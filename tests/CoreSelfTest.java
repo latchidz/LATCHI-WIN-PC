@@ -32,12 +32,12 @@ public final class CoreSelfTest {
         long before = Files.size(disk.toPath());
         rejects("qcow2 truncated rejected", () -> Qcow2.check(writeBytes(dir, "trunc.qcow2", new byte[1024]), true));
         check("qcow2 existing bytes preserved", Files.size(disk.toPath()) == before);
-        // lazy_refcounts compat bit accepted; unknown compat bit rejected; dirty flag reported
+        // lazy_refcounts compat bit accepted; safe compatible bits ignored per QCOW2 spec; dirty flag reported
         File lazy = dir.resolve("lazy.qcow2").toFile(); Files.copy(disk.toPath(), lazy.toPath());
         try (RandomAccessFile f = new RandomAccessFile(lazy, "rw")) { f.seek(80); f.writeLong(1); }
         check("qcow2 lazy_refcounts accepted", Qcow2.check(lazy, true).virtualBytes == (40L << 30));
         try (RandomAccessFile f = new RandomAccessFile(lazy, "rw")) { f.seek(80); f.writeLong(2); }
-        rejects("qcow2 unknown compat bit rejected", () -> Qcow2.check(lazy, true));
+        check("qcow2 compatible bits safely ignored per spec", Qcow2.check(lazy, true).virtualBytes == (40L << 30));
         try (RandomAccessFile f = new RandomAccessFile(lazy, "rw")) { f.seek(80); f.writeLong(0); f.seek(72); f.writeLong(1); }
         check("qcow2 dirty flag reported not repaired", Qcow2.check(lazy, true).dirty);
         File backing = dir.resolve("backing.qcow2").toFile(); Files.copy(disk.toPath(), backing.toPath());
@@ -47,6 +47,20 @@ public final class CoreSelfTest {
         try (InputStream in = new FileInputStream(lazy)) {
             Qcow2.Header h = Qcow2.inspectHeader(in);
             check("qcow2 header inspect: capacity+flags", h.virtualBytes == (40L << 30) && h.dirty && !h.lazyRefcounts && h.snapshots == 0);
+        }
+        // Test modern QEMU header length = 112
+        File qemuModern = dir.resolve("modern112.qcow2").toFile(); Files.copy(disk.toPath(), qemuModern.toPath());
+        try (RandomAccessFile f = new RandomAccessFile(qemuModern, "rw")) { f.seek(100); f.writeInt(112); }
+        try (InputStream in = new FileInputStream(qemuModern)) {
+            Qcow2.Header hm = Qcow2.inspectHeader(in);
+            check("header inspect accepts QEMU modern header_length=112", hm.headerLength == 112 && hm.version == 3);
+        }
+        // Test QCOW2 version 2 header inspection
+        File v2Disk = dir.resolve("v2.qcow2").toFile(); Files.copy(disk.toPath(), v2Disk.toPath());
+        try (RandomAccessFile f = new RandomAccessFile(v2Disk, "rw")) { f.seek(4); f.writeInt(2); }
+        try (InputStream in = new FileInputStream(v2Disk)) {
+            Qcow2.Header h2 = Qcow2.inspectHeader(in);
+            check("header inspect accepts QCOW2 v2", h2.version == 2 && h2.virtualBytes == (40L << 30));
         }
         try (RandomAccessFile f = new RandomAccessFile(lazy, "rw")) { f.seek(72); f.writeLong(2); }
         rejects("qcow2 unknown incompat bit rejected", () -> Qcow2.check(lazy, true));

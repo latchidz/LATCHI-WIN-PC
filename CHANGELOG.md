@@ -1,5 +1,33 @@
 # Changelog — LATCHI WIN PC (Next Generation)
 
+## 1.0.0-alpha2-test (versionCode 2) — إصلاح فاحص QCOW2 وتشخيص الأقراص
+
+**العربية**
+
+- إصلاح شرط رفض الأقراص الحقيقي: دعم ترويسات QCOW2 v3 الحديثة (`header_length >= 104` بما فيها 112 بايت الناتجة عن QEMU 4.2+ و7.x).
+- دعم أقراص QCOW2 الإصدار 2 (`compat=0.10`، ترويسة 72 بايت) بالكامل.
+- توسيع الحد الأقصى للسعة الافتراضية المقبولة إلى 512 غيغابايت (`MediaSpec.DISK_BYTES = 512 GiB`).
+- قبول جداول L1 الموسعة (`l1Size >= expectedL1`).
+- تجاهل بِتات التوافق الآمنة غير المعروفة بأمان وفق مواصفة QCOW2 القياسية بدلاً من الرفض العشوائي.
+- إظهار علامة الإغلاق غير النظيف (`dirty bit`) بصدق مع السماح بفتح القرص (يقوم QEMU بفحصها تلقائيًا).
+- تسجيل تفاصيل تقنية دقيقة ومحددة عند الرفض بدلاً من رسالة عامة غامضة.
+- إضافة زر «تصدير تقرير التشخيص» في الواجهة لنسخ التقرير الشامل للحافظة ومشاركته بضغطة واحدة.
+- إظهار حالة «جاري فحص قرص ويندوز…» فور اختيار الملف.
+- التأكيد المطلق على حماية الملف الأصلي في مجلد Download للقراءة فقط دون أي تعديل أو إصلاح تلقائي.
+
+**English**
+
+- Fix QCOW2 rejection root cause: support modern QCOW2 v3 headers (`header_length >= 104`, including 112 bytes written by QEMU 4.2+ / 7.x).
+- Full support for QCOW2 Version 2 images (`compat=0.10`, 72-byte headers).
+- Raised maximum virtual capacity limit to 512 GiB (`MediaSpec.DISK_BYTES = 512 GiB`).
+- Allow expanded L1 tables (`l1Size >= expectedL1`).
+- Safe compatible feature bits safely ignored per standard QCOW2 specification.
+- Honest dirty bit reporting (unclean shutdown) without rejecting valid images.
+- Specific, detailed technical error messages instead of generic rejection codes.
+- Added "Export Diagnostic Report" button in UI (copies to clipboard and triggers share sheet).
+- Immediate "Inspecting Windows disk…" feedback upon SAF file pick.
+- Explicit read-only protection of original file in Download directory.
+
 ## 1.0.0-alpha1-test (versionCode 1) — المرحلة A: الأساس
 
 **العربية**

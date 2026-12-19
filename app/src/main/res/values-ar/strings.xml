@@ -5,8 +5,12 @@
     <string name="app_tagline">شغّل نظام ويندوز الخاص بك على هاتفك</string>
     <string name="status_no_disk">لم يتم اختيار قرص ويندوز بعد</string>
     <string name="pick_disk">اختيار ملف Windows الجاهز</string>
+    <string name="inspecting_disk">جاري فحص قرص ويندوز…</string>
     <string name="inspection_done">انتهى فحص القرص</string>
     <string name="disk_recognized">✓ تم التعرف على قرص ويندوز (qcow2)</string>
-    <string formatted="true" name="disk_detail">الحجم الافتراضي: %1$d غيغابايت\nعلامة الإغلاق النظيف: %2$s\nlazy_refcounts: %3$s\nاللقطات الداخلية: %4$d</string>
-    <string formatted="true" name="disk_rejected">تم رفض القرص: %1$s</string>
+    <string formatted="true" name="disk_detail">الصيغة: QCOW2 v%1$d\nالسعة الافتراضية: %2$d غيغابايت\nعلامة الإغلاق النظيف: %3$s\nlazy_refcounts: %4$s\nاللقطات الداخلية: %5$d\nطول الترويسة: %6$d بايت</string>
+    <string formatted="true" name="disk_rejected">تم رفض القرص:\n%1$s</string>
+    <string name="export_diagnostics">تصدير تقرير التشخيص</string>
+    <string name="diagnostics_copied">تم نسخ التقرير التشخيصي للحافظة</string>
+    <string name="original_preserved">الملف الأصلي في Download محمي بالكامل (للقراءة فقط دون أي تعديل).</string>
 </resources>
